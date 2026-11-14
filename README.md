@@ -228,3 +228,9 @@ Material, then mobile direct upload with EAI-managed Drive sessions. CNCF Phase
 118 owns external execution; TKL owns Material admission; Workbench consumes the
 ordinary TKL reference route. Existing [Phase 1](docs/phase/phase-1.md) remains
 unchanged. The inline EAI2-01..06 checklist tracks planned work, not acceptance.
+
+## Commons owner workstream — 2026-11-15
+
+The [bounded owner plan](docs/strategy/commons-delivery-plan.md) defines CD-EAI tasks, dependencies, target dates and acceptance for the December 11 team-restricted reference Web.
+The [Commons register](../../Project2026/nict-knowledgehub-commons/docs/strategy/related-project-tracking.md) tracks cross-project handoffs. Workbench owns Information lifecycle, CNCF physical persistence and the NICT foundation common application composition; existing Hub API placement is bound explicitly before changes.
+This workstream is planned and unstarted. Existing numbered Phase states, checkboxes, active work and Studio hold remain unchanged.
