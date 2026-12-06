@@ -128,3 +128,37 @@ to EAI2-01/03/04/06.
 
 Reuse connected acceptance and producer evidence. This does not add every
 optional strengthening integration to EAI Phase 2.
+
+## Shared runtime profiles — 2026-11-02
+
+EAI2-01/03/04/06 consume [common mode defaults](https://github.com/asami/goldenport-cncf/blob/main/docs/spec/runtime-mode-security-defaults.md) and TKL's
+[profile isolation](https://github.com/asami/textus-knowledge-lake/blob/main/docs/spec/tkl-managed-mobile-material-delivery.md#runtime-profile-isolation--2026-11-02).
+
+- [ ] MODE-02..04: use isolated fixture providers/data in dev/test, explicitly
+  selected live integration when required, and protected real demo/production
+  credentials/destinations. All modes retain caller scope, private artifacts,
+  redaction and authoritative provider evidence; a client mode is not authority.
+- [ ] Mode/account/destination changes or synthetic cleanup cannot redirect,
+  publish or delete actual participant originals. Simulated provider success
+  cannot qualify real delivery.
+
+This is migration acceptance within the existing Phase, not a new EAI security
+engine or a prerequisite for the November 10 current TKL delivery route.
+
+## BMFT attachment allocation — 2026-11-08
+
+[BMFT connected plan](https://github.com/KnowledgeHubProject/bok-knowledgehub/blob/main/docs/phase/bmft-excel-material-information-plan.md) selects a mail attachment identified in the private intake record as the first
+concrete workbook input for EAI2-01/02 and the required EAI2-03 subset. Preserve original
+bytes and actual message/attachment provenance through private staging and TKL
+admission; bind recipient/owner authorization, retry/duplicate and revised-receipt
+behavior before effects. Sender text does not establish resource ownership or
+authorship of excerpts/translations/annotations.
+
+Studio owns BMFT-specific workbook interpretation and generic-format conversion;
+Textus Workbench owns generic Candidate processing. EAI transports the raw received
+attachment without normalization/replacement or BMFT column rules, preserving it
+as the TKL Material original. EAI transport/execution grants no human approval. Acceptance separately qualifies real
+mail → TKL registration and registered Material → Web Candidate/Information.
+Pre-registering the original for a demo does not close live mail/provider work.
+This planning allocation leaves existing checkboxes/statuses and prior edits
+intact; all of Phase 2 and mobile migration need not precede the first BMFT slice.
