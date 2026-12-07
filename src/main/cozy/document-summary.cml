@@ -1,0 +1,101 @@
+# COMPONENT
+
+## EnterpriseApplicationIntegration
+
+### PACKAGE
+
+org.simplemodeling.textus.enterpriseapplicationintegration
+
+# WORKFLOW
+
+## DocumentSummary
+
+version = document-summary-v1
+
+### COMPOSITE-STATEMACHINE
+
+#### CONSTITUENT
+
+##### summary
+
+state-machine = DocumentSummaryEntry
+subject = document
+subject-type = FileArrivedCommand
+
+#### STATE
+
+##### Pending
+
+#### DERIVATION
+
+##### pending
+
+state = Pending
+when = summary.Pending
+
+#### INITIAL
+
+summary.Pending
+
+### OPERATION
+
+#### startSummary
+
+operation = SummaryWorkflowService.startSummary
+
+# STATE-MACHINE
+
+## DocumentSummaryEntry
+
+### STATE
+
+#### Pending
+
+# SERVICE
+
+## SummaryWorkflowService
+
+### OPERATION
+
+#### startSummary
+
+##### TYPE
+
+COMMAND
+
+##### INPUT
+
+###### TYPE
+
+FileArrivedCommand
+
+##### OUTPUT
+
+###### TYPE
+
+GoalOutcomeResult
+
+# VALUE
+
+## FileArrivedCommand
+
+- input-kind :: COMMAND
+
+### ATTRIBUTE
+
+| name             | type   | multiplicity |
+|------------------|--------|--------------|
+| documentId       | string | 1            |
+| documentRevision | string | 1            |
+
+## GoalOutcomeResult
+
+### EXTENDS
+
+OperationResult
+
+### ATTRIBUTE
+
+| name        | type   | multiplicity |
+|-------------|--------|--------------|
+| outcomeJson | string | 1            |
