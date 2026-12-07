@@ -480,7 +480,9 @@ authenticity を認証せず、source file を読まない。
 正確な `Some("FileArrivedCommand")` / `Some("GoalOutcomeResult")` を要求する。
 logical wire ID を physical type の代替として渡した場合も拒否する。
 別名・別版・別型が両側で一致しても拒否する。
+Provided generator は `GeneratedEntryWorkflowAbi.providedGeneratorIdentity` と一致させる。
 root/definition、State、Operation の source line は全て `Some` から抽出する。
+両 descriptor の root/definition の行番号は正で、それぞれ一致することを EAI で検証する。
 欠落・固定契約不一致は `Consequence.stateConflict("generated DocumentSummary entry ABI does not match the TEAI contract")`
 で返し、default、alias、prefix inference、複数候補からの選択を行わない。
 
@@ -498,7 +500,7 @@ native `GeneratedEntryWorkflowAbi.Definition` への mapping は次の通り los
 
 native stage/terminal options は既存 default の None/empty のままとする。
 実 `WorkflowInstancePersistence.bindEntryDefinitionC` を呼び、その Consequence を変更せず返す。
-native validation が schema/generator、正の line、両 source の相関、ゼロ Action/Required SPI
+native validation が schema、Workflow/State/Operation の正の行番号、ゼロ Action/Required SPI
 を検証し、不正値の structured stateConflict を保持する。成功 binding の既存 `validateC` が
 identity/revision/source/provenance を保持した同じ binding を検証できることを要求する。
 
@@ -554,8 +556,10 @@ truthfulness を payload から推論せず、business admission を行わない
 Succeeded の申告された業務成功と Failed/Cancelled の業務 non-success も変更しない。
 
 実 `WorkflowStartJsonV1` の `encodeC` / `decodeBoundC` は FileArrived を、実
-`WorkflowResultJsonV1` と `WorkflowTerminalJsonV1` の `encodeC` / `decodeC` は
-GoalOutcome を論理 payload として扱う。正の Start fixture は
+`WorkflowTerminalJsonV1` の `encodeC` / `decodeC` は GoalOutcome を論理 payload として扱う。
+継続結果は `GoalOutcomePayloadCodec.encodeContinuationResultC` / `decodeContinuationResultC` を使う。
+これらは `WorkflowResultJsonV1` に変換を委譲し、論理型 `teai.goal-outcome.v1` との不一致を
+エンコード前とデコード後に structured stateConflict として拒否する。正の Start fixture は
 `SummaryWorkflowService.startSummary`、`DocumentSummary` / `document-summary-v1` と explicit
 invocation/idempotency を固定する。Terminal/Result fixture は component
 `org.simplemodeling.textus.EnterpriseApplicationIntegration` と同じ workflow pins、explicit instance と protocol を保持する。

@@ -9,7 +9,7 @@ import org.goldenport.cncf.workflow.{GeneratedEntryWorkflowAbi, WorkflowInstance
  * Fixed TEAI entry declaration admission through the native CNCF contract.
  *
  * @since Oct.  2, 2026
- * @version Oct.  2, 2026
+ * @version Dec.  7, 2026
  */
 object DocumentSummaryEntryBinding {
   def bindC(
@@ -22,6 +22,7 @@ object DocumentSummaryEntryBinding {
           workflowAbi.version == "document-summary-v1" &&
           providedApiAbi.identity == "DocumentSummary" &&
           providedApiAbi.version == "document-summary-v1" &&
+          providedApiAbi.generator == GeneratedEntryWorkflowAbi.providedGeneratorIdentity &&
           state.name == "Pending" &&
           operation.service == "SummaryWorkflowService" &&
           operation.name == "startSummary" =>
@@ -32,6 +33,8 @@ object DocumentSummaryEntryBinding {
           case (Some(rootline), Some(definitionline), Some(providedrootline),
               Some(provideddefinitionline), Some(stateline), Some(operationline),
               Some(inputtype), Some(resulttype)) if
+              rootline > 0 && definitionline > 0 &&
+              rootline == providedrootline && definitionline == provideddefinitionline &&
               inputtype == "FileArrivedCommand" && resulttype == "GoalOutcomeResult" =>
             WorkflowInstancePersistence.bindEntryDefinitionC(GeneratedEntryWorkflowAbi.Definition(
               workflowSchema = workflowAbi.schemaVersion,

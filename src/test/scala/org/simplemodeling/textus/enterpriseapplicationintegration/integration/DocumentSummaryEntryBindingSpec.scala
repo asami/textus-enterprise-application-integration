@@ -293,7 +293,7 @@ class DocumentSummaryEntryBindingSpec extends AnyWordSpec with Matchers with Giv
             val recovered = DocumentSummaryEntryBinding.bindC(_workflow, _provided)
             (rejected, recovered)
           }
-          Then("native source validation rejects and retains the genuine authored correlation")
+          Then("entry admission rejects incompatible positions and retains the genuine authored correlation")
           outcomes.foreach { case (rejected, recovered) =>
             _state_conflict(rejected)
             _binding_value(recovered).sourceCorrelation.definition.line shouldBe 11

@@ -4,7 +4,7 @@ import io.circe.Json
 import org.goldenport.Consequence
 import org.goldenport.cncf.component.ComponentId
 import org.goldenport.cncf.workflow.{ContextReference, ContextSnapshot, ContinuationIdentity,
-  StateMachineRevision, StateMachineRunIdentity, WorkflowResultJsonV1, WorkflowTerminalJsonV1}
+  StateMachineRevision, StateMachineRunIdentity, WorkflowTerminalJsonV1}
 import org.goldenport.cncf.workflow.WorkflowInstancePersistence.{InstanceIdentity, WorkflowDefinitionIdentity, WorkflowDefinitionRevision}
 import org.goldenport.cncf.workflow.WorkflowProtocolV1.*
 import org.goldenport.observation.Taxonomy
@@ -19,7 +19,7 @@ import org.simplemodeling.textus.enterpriseapplicationintegration.domain.{GoalOu
  * Serialization fixtures do not demonstrate persisted completion or admission.
  *
  * @since Oct.  3, 2026
- * @version Oct.  3, 2026
+ * @version Dec.  7, 2026
  */
 class GoalOutcomePayloadCodecSpec extends AnyWordSpec with Matchers with GivenWhenThen {
   private val _facts = Vector(VersionedReference("document", "v1"), VersionedReference("観測", "β"),
@@ -230,10 +230,10 @@ class GoalOutcomePayloadCodecSpec extends AnyWordSpec with Matchers with GivenWh
           Given("a result wire fixture with run, continuation, revision, snapshot, reference and unique outer evidence")
           val fixture = _result_ast(ast).noSpaces
           val expected = _result(outcome)
-          When("the native result codec decodes the fixture and roundtrips the typed result")
-          val decoded = WorkflowResultJsonV1.decodeC(fixture, GoalOutcomePayloadCodec)
-          val roundtrip = WorkflowResultJsonV1.encodeC(expected, GoalOutcomePayloadCodec)
-            .flatMap(text => WorkflowResultJsonV1.decodeC(text, GoalOutcomePayloadCodec))
+          When("the EAI continuation result codec decodes the fixture and roundtrips the typed result")
+          val decoded = GoalOutcomePayloadCodec.decodeContinuationResultC(fixture)
+          val roundtrip = GoalOutcomePayloadCodec.encodeContinuationResultC(expected)
+            .flatMap(text => GoalOutcomePayloadCodec.decodeContinuationResultC(text))
           Then("every correlation and evidence field remains equal while inner duplicates are retained")
           decoded.toOption shouldBe Some(expected)
           roundtrip.toOption shouldBe Some(expected)
@@ -261,9 +261,9 @@ class GoalOutcomePayloadCodecSpec extends AnyWordSpec with Matchers with GivenWh
           Given("an independent result envelope changing only its logical result identity")
           val fixture = _replace(_result_ast(_fixture_asts.head), List("result", "typeIdentity"), Json.fromString(identity)).noSpaces
           val original = _result_ast(_fixture_asts.head).noSpaces
-          When("the native result decoder reads the wrong identity and then the original")
-          val rejected = WorkflowResultJsonV1.decodeC(fixture, GoalOutcomePayloadCodec)
-          val accepted = WorkflowResultJsonV1.decodeC(original, GoalOutcomePayloadCodec)
+          When("the EAI continuation result decoder reads the wrong identity and then the original")
+          val rejected = GoalOutcomePayloadCodec.decodeContinuationResultC(fixture)
+          val accepted = GoalOutcomePayloadCodec.decodeContinuationResultC(original)
           Then("the identity mismatch is a structured conflict and the original remains valid")
           _state_conflict(rejected)
           accepted.toOption shouldBe Some(_result(_fixtures.head))
@@ -288,10 +288,10 @@ class GoalOutcomePayloadCodecSpec extends AnyWordSpec with Matchers with GivenWh
         Given("a manual result whose typed value alone has the physical result name")
         val original = _result(_fixtures.head)
         val submitted = original.copy(result = TypedValue("GoalOutcomeResult", _fixtures.head))
-        When("the native result encoder reads the incompatible value and then the original")
-        val rejected = WorkflowResultJsonV1.encodeC(submitted, GoalOutcomePayloadCodec)
-        val accepted = WorkflowResultJsonV1.encodeC(original, GoalOutcomePayloadCodec)
-          .flatMap(text => WorkflowResultJsonV1.decodeC(text, GoalOutcomePayloadCodec))
+        When("the EAI continuation result encoder reads the incompatible value and then the original")
+        val rejected = GoalOutcomePayloadCodec.encodeContinuationResultC(submitted)
+        val accepted = GoalOutcomePayloadCodec.encodeContinuationResultC(original)
+          .flatMap(text => GoalOutcomePayloadCodec.decodeContinuationResultC(text))
         Then("the mismatched type is a structured conflict and the original still roundtrips")
         _state_conflict(rejected)
         accepted.toOption shouldBe Some(original)
@@ -320,9 +320,9 @@ class GoalOutcomePayloadCodecSpec extends AnyWordSpec with Matchers with GivenWh
           Given(s"an independent result envelope changing only $label")
           val fixture = _replace(_result_ast(_fixture_asts.head), path, value).noSpaces
           val original = _result_ast(_fixture_asts.head).noSpaces
-          When("the native result decoder reads the malformed fixture and then the original")
-          val rejected = WorkflowResultJsonV1.decodeC(fixture, GoalOutcomePayloadCodec)
-          val accepted = WorkflowResultJsonV1.decodeC(original, GoalOutcomePayloadCodec)
+          When("the EAI continuation result decoder reads the malformed fixture and then the original")
+          val rejected = GoalOutcomePayloadCodec.decodeContinuationResultC(fixture)
+          val accepted = GoalOutcomePayloadCodec.decodeContinuationResultC(original)
           Then("the malformed envelope is a structured conflict and the valid serialization remains possible")
           _state_conflict(rejected)
           accepted.toOption shouldBe Some(_result(_fixtures.head))
@@ -348,8 +348,8 @@ class GoalOutcomePayloadCodecSpec extends AnyWordSpec with Matchers with GivenWh
           val decoded = GoalOutcomePayloadCodec.decode(GoalOutcomePayloadCodec.encode(payload))
           val terminalroundtrip = WorkflowTerminalJsonV1.encodeC(terminal, GoalOutcomePayloadCodec)
             .flatMap(text => WorkflowTerminalJsonV1.decodeC(text, GoalOutcomePayloadCodec))
-          val resultroundtrip = WorkflowResultJsonV1.encodeC(result, GoalOutcomePayloadCodec)
-            .flatMap(text => WorkflowResultJsonV1.decodeC(text, GoalOutcomePayloadCodec))
+          val resultroundtrip = GoalOutcomePayloadCodec.encodeContinuationResultC(result)
+            .flatMap(text => GoalOutcomePayloadCodec.decodeContinuationResultC(text))
           Then("the exact payload and every fixed metadata field remain equal in this trial")
           decoded shouldBe Right(payload)
           terminalroundtrip.toOption shouldBe Some(terminal)
