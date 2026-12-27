@@ -1,6 +1,6 @@
 # Source, Extraction Conditions and Integration Destination
 
-Updated: 2026-12-27. status=draft. The integration candidate includes the private MailExtraction binding. Native compile, full test, Scala lint and supplemental tests succeeded on tree `60cbae31dc47e35375660f61cc9cd0cb4b000861` before the documentation repair. Review of the repair, the local integration commit and connected qualification remain pending.
+Updated: 2026-12-28. status=draft. The private MailExtraction binding is implemented in the integrated baseline. The [owner delivery plan](../strategy/commons-delivery-plan.md#owner-status-ledger) records completed integration, validation and GitHub synchronization, and the remaining connected acceptance.
 Owner: Textus Enterprise Application Integration.
 
 ## Purpose and scope
