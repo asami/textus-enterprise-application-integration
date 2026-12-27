@@ -1,6 +1,6 @@
 # Source, Extraction Conditions and Integration Destination
 
-Updated: 2026-11-15. status=draft. Implementation and generated public bindings are pending.
+Updated: 2026-12-27. status=draft. The integration candidate includes the private MailExtraction binding. Native compile, full test, Scala lint and supplemental tests succeeded on tree `60cbae31dc47e35375660f61cc9cd0cb4b000861` before the documentation repair. Review of the repair, the local integration commit and connected qualification remain pending.
 Owner: Textus Enterprise Application Integration.
 
 ## Purpose and scope
@@ -12,11 +12,11 @@ Extraction here means source acquisition and selection. Commons owns knowledge e
 
 This contract specializes existing [integration boundaries](../design/minimum-teai-integration-boundaries.md) and
 [Phase 2 delivery responsibilities](../phase/phase-2.md). It creates no second Job/Workflow engine.
-The [owner delivery plan](../strategy/commons-delivery-plan.md) owns implementation and acceptance tasks; logical terms below are not available API names.
+The [owner delivery plan](../strategy/commons-delivery-plan.md) records implementation and acceptance. The [binding design](../design/commons-extraction-binding.md) describes the generated MailExtraction Operations and their native host configuration.
 
 ## Binding model
 
-Table 1 identifies the configuration and authority required for a bounded extraction. Public type names and generated Operations are selected in CD-EAI-01.
+Table 1 identifies the configuration and authority required for a bounded extraction.
 Use typed common fields plus typed source/destination-specific options. Validate provider capabilities before execution; do not use unvalidated free-form strings or opaque JSON to hide required semantics.
 
 | Part | Required meaning | First binding |
@@ -36,12 +36,12 @@ A trusted configuration maps account/source to authorized destination scope. Sen
 The Gmail adapter reads the operator's selected account without sending, deleting, labeling or marking messages read.
 Match the configured NICT participant set against actual From/To/Cc headers, not quoted text or display-name guesses.
 Use 2026-01-01 inclusive to 2027-01-01 exclusive with the private configured timezone.
-The implementation contract must name the authoritative message timestamp and its query/local boundary validation; approximate provider search alone does not establish interval compliance.
+Use the Gmail message's `internalDate` to validate the configured interval and the retained selection cutoff after the provider search.
 The previously inspected ten headers are a sample, not an agreed retrieval limit.
 
 Retrieve original body/resources and actual message/thread/source correspondence within the configured budgets.
 Keep plain/HTML normalization, signature/quote removal and statement segmentation as explicit derived work without replacing the source original.
-Select raw/MIME versus body/resource storage and thread completeness in CD-EAI-01/CD-TKL-01. An incomplete thread is labeled partial.
+Preserve eligible inline plain-text and HTML MIME bodies as separate byte resources. Retain message and thread correspondence and mark thread coverage partial when a sibling is outside the selection or the inventory is incomplete.
 Do not invent source versions or statement spans. Private native source IDs are translated only through the bound provenance contract.
 
 EAI hands the original and source evidence to the TKL destination adapter; TKL confirms logical registration and durable original/resource availability.

@@ -1,0 +1,17 @@
+binding.id=synthetic-mail
+binding.revision=1
+source.kind=gmail
+source.accountRef=synthetic-account
+source.credentialRef=synthetic-credential-ref
+gmail.participantDomains=team.example
+gmail.participantAddresses=
+gmail.period.start=2026-01-01
+gmail.period.endExclusive=2027-01-01
+gmail.period.timeZone=Asia/Tokyo
+gmail.selection.cutoffExclusive=2026-12-04T00:00:00+09:00
+limits.messagesPerBatch=5
+limits.messagesTotal=10
+limits.outputBytesTotal=1048576
+limits.retryCutoffExclusive=2026-12-09T00:00:00+09:00
+destination.kind=tkl-material
+destination.scopeRef=synthetic-lake

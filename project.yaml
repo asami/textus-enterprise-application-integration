@@ -1,0 +1,41 @@
+project:
+  namespace: org.simplemodeling.textus
+  id: EnterpriseApplicationIntegration
+  kind: car
+  name: textus-enterprise-application-integration
+  organization: org.simplemodeling.textus
+  scalaPackage: org.simplemodeling.textus.enterpriseapplicationintegration
+  component:
+    name: EnterpriseApplicationIntegration
+    className: EnterpriseApplicationIntegrationComponent
+    version: 0.1.0-SNAPSHOT
+  identity:
+    qualified: org.simplemodeling.textus.EnterpriseApplicationIntegration
+    organization: org.simplemodeling.textus
+    artifact: textus-enterprise-application-integration
+    jvmPackage: org.simplemodeling.textus.enterpriseapplicationintegration
+    generatedClass: EnterpriseApplicationIntegrationComponent
+    path: enterprise-application-integration
+cml:
+  source: src/main/cozy/document-summary.cml
+build:
+  scalaVersion: "3.3.8"
+  cozyVersion: "0.3.3-SNAPSHOT"
+  dependencies:
+    compile:
+      - "org.goldenport::goldenport-cncf:0.5.6-SNAPSHOT"
+packaging:
+  kind: car
+  car:
+    abi:
+      dependencies: []
+    runtime:
+      cncf:
+        minimum: "0.5.6-SNAPSHOT"
+        excluded: []
+        tested: []
+
+validation:
+  fixCheck: true
+  scalaLint:
+    sourceStyle: goldenport

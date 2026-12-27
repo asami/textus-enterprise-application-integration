@@ -220,7 +220,7 @@ inner payload references の順序・重複と native outer unique references �
 ## Declared artifact dependency boundary (D8)
 
 D6 の source-bound package/Runtime export と canonical classpath 修正は、当時の検証履歴として保持する。
-D8 以降の consumer build は `org.goldenport:goldenport-cncf_3:0.5.3-SNAPSHOT` を宣言し、
+D8 の consumer build は `org.goldenport:goldenport-cncf_3:0.5.3-SNAPSHOT` を宣言し、
 SBT 標準の artifact/dependency metadata による解決へ切り替える。producer の物理配置や
 target/classpath export の直接取込、独自 module/file reconciliation は consumer の責務から除く。
 SimpleModeling.org HTTPS Maven resolver と標準 local publication を使い、SNAPSHOT の供給は
@@ -233,3 +233,17 @@ build 当時の source/provenance、genuine generated ABI を別々に記録し�
 通常解決の実 Compile/Test graph と unchanged native codec/entry specs を新たに検証する。
 既存 D6 の247tests は新しい依存方式や修正後 D7 の320testsの証拠にしない。
 managed Job、provider、receipt、typed start、delegation、same-instance completion の責務と受入は維持する。
+
+## MailExtraction component integration
+
+Cozy は一つの component CML に対して生成来歴を記録する。統合候補の
+`src/main/cozy/document-summary.cml` は既存 Workflow/Provided Operation 宣言の
+source positions を維持し、MailExtraction Operations、出力型、進行状態 Entity を収める。
+SBT の native source generator が両方の Scala ABI を生成する。
+DocumentSummary の entry admission と logical payload codec は既存の contract を維持する。
+手書きの EAI bundle factory が公開する運用サービスは MailExtraction である。
+
+統合候補の解決座標は `org.goldenport:goldenport-cncf_3:0.5.6-SNAPSHOT` である。
+実 artifact は Workflow/Continuation API と managed Gmail の `GoogleGmailRead` を備える必要がある。
+両方の実仕様、生成来歴、独立レビューの状態は
+[Commons delivery plan](../strategy/commons-delivery-plan.md#owner-status-ledger) に記録する。

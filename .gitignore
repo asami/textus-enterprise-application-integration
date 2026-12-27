@@ -3,3 +3,7 @@
 /project/project/
 /.bsp/
 /.metals/
+/.codex-workflow/
+/.textus/
+*.properties
+!/project/build.properties

@@ -1,8 +1,8 @@
 # EAI: Configured Extraction and TKL Delivery
 
-status=planned
-execution_started=false
-updated_at=2026-11-15
+status=in-progress
+execution_started=true
+updated_at=2026-12-27
 availability_date=2026-12-11
 
 ## Purpose and responsibility
@@ -17,7 +17,11 @@ The [source/conditions/destination specification](../spec/source-extraction-dest
 
 ## Existing contract and implementation boundary
 
-This checkout contains integration contracts and plans; a runnable mail adapter/build/public binding has not been established by this investigation. Phase 1 implementation and Phase 2 attachment/mobile work are not proven by the Commons plan.
+The combined source includes bounded Gmail thread discovery and message selection, exact original-body acquisition, and TKL MaterialDelivery through the private MailExtraction operations. CNCF manages read-only Gmail authorization and the persistent extraction entity. The adapter admits each Lake intent before dispatch and can reconcile an unresolved outcome across stop and restart. [Extraction binding design](../design/commons-extraction-binding.md)
+
+SBT 1.9.7 and Scala 3.3.8 use sbt-cozy `0.1.20-SNAPSHOT` and Cozy `0.3.3-SNAPSHOT` to generate both the MailExtraction component and DocumentSummary entry descriptors from [the component CML](../../src/main/cozy/document-summary.cml). Scala lint also requires sbt-scalafix `0.12.1`, normally published binary and sources artifacts for `org.simplemodeling:scala-lint-rules_2.13:0.1.0-SNAPSHOT`, Config `1.4.3`, and Scalameta `4.9.3`. The meta-build consumes the sources artifact and generates shared helper sources locally under `project/target`; it does not depend on a sibling checkout.
+
+The selected CNCF `org.goldenport:goldenport-cncf_3:0.5.6-SNAPSHOT` dependency must supply the managed Gmail `GoogleGmailRead` API alongside the Workflow/Continuation interfaces. Normal runtime-owned `publishLocal` from producer commit `7ecca90c143ccbccb548d5e62b3b6b34814db02d` completed with exit code zero, and the resulting local JAR contains `GoogleGmailRead`. Native compile, full test, Scala lint and supplemental tests succeeded on integration tree `60cbae31dc47e35375660f61cc9cd0cb4b000861`; the documentation repair and its review follow that validation.
 
 Start from the [native contract or delivery ledger](../phase/phase-2.md). Additional Studio development/new integration remains on hold.
 Studio and Heritage Curator direct editing is a lifecycle comparison, not a new application implementation dependency.
@@ -36,7 +40,12 @@ CD-COM-01 accepts the combined binding inventory before effects; each owner's fi
 
 ## Owner status ledger
 
-Current status: OPEN. Execution has not started. All acceptance evidence: pending.
+Current status is OPEN. The integration candidate includes the reviewed source and synthetic executable specifications from `79a93d627e86c8c6bd61a544864c7ce9f686a088`, together with the Workflow/Continuation source and specifications on `889f362476523cbb2c5152ba20575f3578e19746`.
+
+The pinned main commit records 320 EAI tests. The standalone extraction work recorded 21 controlled checks and one focused follow-up check using the Gmail-capable CNCF producer build at `7ecca90c143ccbccb548d5e62b3b6b34814db02d`. The retained native receipts record successful compile, full test, Scala lint and supplemental tests against integration tree `60cbae31dc47e35375660f61cc9cd0cb4b000861`, based on `889f362476523cbb2c5152ba20575f3578e19746`. The supplemental run covered six suites and 73 tests. Independent review identified documentation discrepancies; review of their repair and the local integration commit remain pending. These receipts precede the documentation repair and are distinct from the historical source evidence.
+
+The live route requires an authorized operator, the bound Gmail account and read-only grant, a persistent CNCF application datastore, and an authorized TKL MaterialDelivery destination configured for mediated upload. Live registration and original readback, connected stop and recovery, and qualification of the Commons consumer are pending. [Connected host requirements](../design/commons-extraction-binding.md#connected-host-requirements)
+
 The following checkboxes are the authoritative task state for this workstream; the Commons register is a dated coordination snapshot.
 
 - [ ] CD-EAI-01
