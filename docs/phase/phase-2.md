@@ -22,7 +22,8 @@ proof and unfinished items. This plan adds no obligations to that acceptance.
   owns execution selection, qualification, isolation, budgets and lifecycle.
   A qualified bounded Docker handoff is sufficient for the first EAI tool route;
   direct-CAR qualification or whole immutable rotation need not finish first.
-- [TKL Phase 2](https://github.com/asami/textus-knowledge-lake/blob/main/docs/phase/phase-2.md) owns logical
+- The [TKL consumer acceptance plan](tkl-material-ingestion-acceptance.md) records
+  TKL ownership of logical
   identity, owner/tenant authorization, journal and Material admission. Align
   prepare/status/finalize/registration and private-delivery evidence before effects.
 - EAI owns conventional public APIs and managed provider/adapter effects.
