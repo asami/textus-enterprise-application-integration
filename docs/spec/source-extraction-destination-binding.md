@@ -1,6 +1,6 @@
 # Source, Extraction Conditions and Integration Destination
 
-Updated: 2026-12-28. status=draft. The private MailExtraction binding is implemented in the integrated baseline. The [owner delivery plan](../strategy/commons-delivery-plan.md#owner-status-ledger) records completed integration, validation and GitHub synchronization, and the remaining connected acceptance.
+Updated: 2026-12-28. status=draft. The private MailExtraction binding is implemented in the integrated baseline. The [owner delivery plan](../phase/commons-delivery-plan.md#owner-status-ledger) records completed integration, validation and GitHub synchronization, and the remaining connected acceptance.
 Owner: Textus Enterprise Application Integration.
 
 ## Purpose and scope
@@ -12,7 +12,7 @@ Extraction here means source acquisition and selection. Commons owns knowledge e
 
 This contract specializes existing [integration boundaries](../design/minimum-teai-integration-boundaries.md) and
 [Phase 2 delivery responsibilities](../phase/phase-2.md). It creates no second Job/Workflow engine.
-The [owner delivery plan](../strategy/commons-delivery-plan.md) records implementation and acceptance. The [binding design](../design/commons-extraction-binding.md) describes the generated MailExtraction Operations and their native host configuration.
+The [owner delivery plan](../phase/commons-delivery-plan.md) records implementation and acceptance. The [binding design](../design/commons-extraction-binding.md) describes the generated MailExtraction Operations and their native host configuration.
 
 ## Binding model
 

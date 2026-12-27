@@ -246,4 +246,4 @@ DocumentSummary の entry admission と logical payload codec は既存の contr
 統合候補の解決座標は `org.goldenport:goldenport-cncf_3:0.5.6-SNAPSHOT` である。
 実 artifact は Workflow/Continuation API と managed Gmail の `GoogleGmailRead` を備える必要がある。
 両方の実仕様、生成来歴、独立レビューの状態は
-[Commons delivery plan](../strategy/commons-delivery-plan.md#owner-status-ledger) に記録する。
+[Commons delivery plan](../phase/commons-delivery-plan.md#owner-status-ledger) に記録する。
