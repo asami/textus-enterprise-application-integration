@@ -585,7 +585,9 @@ AST insertion order を byte-canonical serialization や duplicate textual-membe
 
 ## 16. Declared CNCF artifact dependency
 
-CNCF の依存は `org.goldenport:goldenport-cncf_3:0.5.3-SNAPSHOT` として宣言し、
+CNCF の履歴上の D8 依存は `org.goldenport:goldenport-cncf_3:0.5.3-SNAPSHOT` である。
+MailExtraction 統合候補は `org.goldenport:goldenport-cncf_3:0.5.6-SNAPSHOT` を宣言し、
+Workflow/Continuation API と managed Gmail の `GoogleGmailRead` API を同じ実 artifact に要求する。
 SBT の通常 resolver と推移的依存解決を使用する。producer checkout の場所、target jar、
 classes、Runtime classpath export は consumer build の入力にしない。
 SimpleModeling.org の HTTPS Maven repository と SBT 標準の local publication 解決を使用する。
@@ -596,5 +598,8 @@ SimpleModeling.org の HTTPS Maven repository と SBT 標準の local publicatio
 build/source 記録、TEAI の実 Compile/Test classpath、実 generated ABI を区別する。
 producer の後の作業ツリー変更だけでは、既に解決した artifact の来歴を上書きしない。
 同じ SNAPSHOT coordinate への再公開で選択 artifact が変わった場合は consumer 検証を更新する。
-SBT 解決結果に必要な native API があることと、既存10suites/320tests の実行成功を確認する。
+統合候補では、同じ `src/main/cozy/document-summary.cml` から Cozy が
+DocumentSummary の Workflow/Provided API ABI と MailExtraction component を生成する。
+SBT 解決結果に必要な native API があることと、既存10suites/320tests を含む全 executable specs の
+実行成功を確認する。
 この確認は real managed Job/start/delegation/completion と同一 instance resume の証明を代替しない。

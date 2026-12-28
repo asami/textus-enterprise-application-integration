@@ -16,6 +16,14 @@ and [architecture direction](https://github.com/asami/textus-enterprise-applicat
 [Phase 1](phase-1.md) remains unchanged, including its original event/continuation
 proof and unfinished items. This plan adds no obligations to that acceptance.
 
+As of 2026-12-28, the bounded Commons Gmail-body/MaterialDelivery integration is
+delivered in `c444c997` with native validation, independent review and GitHub main
+synchronization complete. Its [owner ledger](commons-delivery-plan.md#owner-status-ledger)
+records the completed repository scope and partial CD-EAI acceptance. The
+[next bounded Task](commons-delivery-plan.md#next-task-cd-eai-01-evidence-and-binding-adoption)
+adopts compatible existing owner evidence and identifies remaining qualification.
+The mail-Excel, mobile/Drive and EAI2-01..06 acceptance below retains its existing state.
+
 ## Ownership and dependency gates
 
 - [CNCF Phase 118](https://github.com/asami/goldenport-cncf/blob/main/docs/phase/phase-118.md)

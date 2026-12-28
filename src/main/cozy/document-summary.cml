@@ -2,9 +2,9 @@
 
 ## EnterpriseApplicationIntegration
 
-### PACKAGE
-
-org.simplemodeling.textus.enterpriseapplicationintegration
+- package :: org.simplemodeling.textus.enterpriseapplicationintegration
+- style :: full-fledged-with-standalone
+- description :: Private operator extraction of eligible Gmail originals into Knowledge Lake.
 
 # WORKFLOW
 
@@ -75,6 +75,190 @@ FileArrivedCommand
 
 GoalOutcomeResult
 
+## MailExtraction
+
+### OPERATION
+
+#### findEligibleThreads
+
+##### TYPE
+
+QUERY
+
+##### ACCESS
+
+###### POLICY
+
+authenticated_only
+
+##### DESCRIPTION
+
+Find eligible thread identities for the configured private operator. Check
+actual message metadata within one bounded Gmail results page.
+
+##### INPUT
+
+###### VALUE
+
+####### ThreadDiscoveryInput
+
+######## EXTENDS
+
+QueryAction
+
+######## ATTRIBUTE
+
+| name | type | multiplicity |
+|---|---|---|
+| pageSize | int | ? |
+| pageToken | string | ? |
+
+##### OUTPUT
+
+###### TYPE
+
+EligibleThreadPage
+
+#### openThreadSelection
+
+##### TYPE
+
+COMMAND
+
+##### ACCESS
+
+###### POLICY
+
+authenticated_only
+
+##### INPUT
+
+###### VALUE
+
+####### ThreadSelectionInput
+
+######## EXTENDS
+
+CommandAction
+
+######## ATTRIBUTE
+
+| name | type | multiplicity |
+|---|---|---|
+| selectionId | string | 1 |
+| threadId | string | 1 |
+
+##### OUTPUT
+
+###### TYPE
+
+ExtractionStatus
+
+#### getProgress
+
+##### TYPE
+
+QUERY
+
+##### ACCESS
+
+###### POLICY
+
+authenticated_only
+
+##### INPUT
+
+###### VALUE
+
+####### ProgressInput
+
+######## EXTENDS
+
+QueryAction
+
+######## ATTRIBUTE
+
+| name | type | multiplicity |
+|---|---|---|
+| selectionId | string | 1 |
+
+##### OUTPUT
+
+###### TYPE
+
+ExtractionStatus
+
+#### advance
+
+##### TYPE
+
+COMMAND
+
+##### ACCESS
+
+###### POLICY
+
+authenticated_only
+
+##### INPUT
+
+###### VALUE
+
+####### AdvanceInput
+
+######## EXTENDS
+
+CommandAction
+
+######## ATTRIBUTE
+
+| name | type | multiplicity |
+|---|---|---|
+| selectionId | string | 1 |
+| expectedRevision | long | 1 |
+
+##### OUTPUT
+
+###### TYPE
+
+ExtractionStatus
+
+#### setStopped
+
+##### TYPE
+
+COMMAND
+
+##### ACCESS
+
+###### POLICY
+
+authenticated_only
+
+##### INPUT
+
+###### VALUE
+
+####### StopInput
+
+######## EXTENDS
+
+CommandAction
+
+######## ATTRIBUTE
+
+| name | type | multiplicity |
+|---|---|---|
+| selectionId | string | 1 |
+| expectedRevision | long | 1 |
+| stopped | boolean | 1 |
+
+##### OUTPUT
+
+###### TYPE
+
+ExtractionStatus
+
 # VALUE
 
 ## FileArrivedCommand
@@ -99,3 +283,48 @@ OperationResult
 | name        | type   | multiplicity |
 |-------------|--------|--------------|
 | outcomeJson | string | 1            |
+
+## EligibleThreadPage
+
+### ATTRIBUTE
+
+| name | type | multiplicity |
+|---|---|---|
+| threadIds | string | * |
+| nextPageToken | string | ? |
+
+## ExtractionStatus
+
+### ATTRIBUTE
+
+| name | type | multiplicity |
+|---|---|---|
+| revision | long | 1 |
+| stopped | boolean | 1 |
+| selected | int | 1 |
+| completed | int | 1 |
+| remainingBytes | long | 1 |
+| pendingLake | boolean | 1 |
+| materialRefs | string | * |
+
+# ENTITY
+
+## SimpleEntity
+
+### ATTRIBUTE
+
+| name | type | multiplicity |
+|---|---|---|
+| id | entityid | 1 |
+
+## EaiMailExtractionProgress
+
+### features
+
+extends = ["SimpleEntity"]
+
+### ATTRIBUTE
+
+| name | type | multiplicity |
+|---|---|---|
+| progress | string | 1 |
