@@ -20,7 +20,7 @@ cml:
   source: src/main/cozy/document-summary.cml
 build:
   scalaVersion: "3.3.8"
-  cozyVersion: "0.3.3-SNAPSHOT"
+  cozyVersion: "0.3.8"
   dependencies:
     compile:
       - "org.goldenport::goldenport-cncf:0.5.6-SNAPSHOT"
@@ -32,8 +32,9 @@ packaging:
     runtime:
       cncf:
         minimum: "0.5.6-SNAPSHOT"
+        maximum: "0.5.6-SNAPSHOT"
         excluded: []
-        tested: []
+        tested: ["0.5.6-SNAPSHOT"]
 
 validation:
   fixCheck: true

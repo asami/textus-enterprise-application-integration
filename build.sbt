@@ -4,6 +4,7 @@ lazy val sharedScalaLintReporter = settingKey[Option[org.simplemodeling.scalalin
 lazy val sharedScalaLintMain = taskKey[Unit]("Check selected handwritten Compile sources")
 lazy val sharedScalaLintTest = taskKey[Unit]("Check selected handwritten Test sources")
 lazy val sharedScalaLintCheck = taskKey[Unit]("Report selected lint diagnostics")
+lazy val cleanCozyGeneration = taskKey[Unit]("Remove EAI Cozy generated sources and their path manifest")
 
 def requireOnlyLintFindings(result: Result[Unit]): Unit = result match {
   case Value(_) => ()
@@ -16,7 +17,7 @@ def requireOnlyLintFindings(result: Result[Unit]): Unit = result match {
 }
 
 val cncfVersion = "0.5.6-SNAPSHOT"
-val cozyVersion = "0.3.3-SNAPSHOT"
+val cozyVersion = "0.3.8"
 val modelVersion = "0.2.2-SNAPSHOT"
 val collaboratorApiVersion = "0.2.0"
 val circeVersion = "0.14.6"
@@ -49,6 +50,11 @@ lazy val root = project.in(file("."))
     cozyGeneratorBackend := "cozy",
     cozySkipUnchangedGeneration := false,
     cozyTargetDir := (Compile / sourceManaged).value / "scala",
+    cleanCozyGeneration := {
+      IO.delete(cozyTargetDir.value)
+      IO.delete(target.value / "sbt-cozy" / "generated-files.txt")
+    },
+    cozyGenerate := cozyGenerate.dependsOn(cleanCozyGeneration).value,
     cozyDelegateProjectDir := None,
     cozyDelegateCommand := Seq(sys.props.getOrElse("eai.cozy.executable", "cozy")) ++
       sys.props.get("eai.cozy.launcherConfig").filter(_.nonEmpty).toSeq.flatMap(path =>
@@ -147,6 +153,12 @@ lazy val root = project.in(file("."))
       sharedScalaLintReporter.value.getOrElse(sys.error("Selected native lint input is absent")).finish()
     },
     Test / parallelExecution := false,
+    Test / resourceGenerators += Def.task {
+      val archive = cozyBuildCar.value
+      val out = (Test / resourceManaged).value / "eai-car-path.txt"
+      IO.write(out, archive.getCanonicalPath, java.nio.charset.StandardCharsets.UTF_8)
+      Seq(out)
+    }.taskValue,
     Compile / resourceGenerators += Def.task {
       val out = (Compile / resourceManaged).value / "META-INF" / "services" / "org.goldenport.cncf.component.Component$BundleFactory"
       IO.createDirectory(out.getParentFile)

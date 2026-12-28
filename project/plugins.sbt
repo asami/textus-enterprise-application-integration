@@ -1,5 +1,6 @@
-resolvers += Resolver.defaultLocal
-addSbtPlugin("org.goldenport" % "sbt-cozy" % "0.1.20-SNAPSHOT")
+resolvers ++= Seq(Resolver.defaultLocal,
+  "SimpleModeling.org" at "https://www.simplemodeling.org/repository/maven")
+addSbtPlugin("org.goldenport" % "sbt-cozy" % "0.1.19")
 
 addSbtPlugin("ch.epfl.scala" % "sbt-scalafix" % "0.12.1")
 libraryDependencies += "com.typesafe" % "config" % "1.4.3"

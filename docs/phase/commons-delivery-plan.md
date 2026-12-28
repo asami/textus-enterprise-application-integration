@@ -27,6 +27,8 @@ The frozen integration baseline is [commit `c444c997`](https://github.com/asami/
 
 The selected CNCF `org.goldenport:goldenport-cncf_3:0.5.6-SNAPSHOT` dependency supplies the managed Gmail `GoogleGmailRead` API alongside the Workflow/Continuation interfaces. Normal runtime-owned `publishLocal` from producer commit `7ecca90c143ccbccb548d5e62b3b6b34814db02d` supplied the artifact, and the ordinary consumer resolution confirmed it. The final integration tree `dbb0f20709d4d8e19cfe2b4a095c5983f4f374d4` passed native compile, full test, Scala lint FixCheck and supplemental tests, followed by independent review and the integration commit. Snapshot coordinates remain mutable; connected acceptance must identify the actual selected artifact, not just its version label.
 
+The [Scala 3.3.8 foundation qualification](scala-3.3.8-foundation-qualification.md) tracks the build-tool update, development CAR validation and CNCF producer prerequisite for formal release. The connected binding adoption and CD-EAI acceptance continue through the owner ledger below.
+
 The broader mail-Excel and mobile delivery scope remains in [Phase 2](phase-2.md). Additional Studio development/new integration remains on hold.
 Studio and Heritage Curator direct editing is a lifecycle comparison, not a new application implementation dependency.
 
