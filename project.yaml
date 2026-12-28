@@ -20,10 +20,10 @@ cml:
   source: src/main/cozy/document-summary.cml
 build:
   scalaVersion: "3.3.8"
-  cozyVersion: "0.3.8"
+  cozyVersion: "0.3.9"
   dependencies:
     compile:
-      - "org.goldenport::goldenport-cncf:0.5.11-SNAPSHOT"
+      - "org.goldenport::goldenport-cncf:0.5.11"
       - "org.goldenport::goldenport-core:0.4.3"
       - "org.simplemodeling::simplemodeling-model:0.2.3"
       - "org.goldenport:cncf-collaborator-api:0.2.0"
@@ -34,10 +34,10 @@ packaging:
       dependencies: []
     runtime:
       cncf:
-        minimum: "0.5.11-SNAPSHOT"
-        maximum: "0.5.11-SNAPSHOT"
+        minimum: "0.5.11"
+        maximum: "0.5.11"
         excluded: []
-        tested: ["0.5.11-SNAPSHOT"]
+        tested: ["0.5.11"]
 
 validation:
   fixCheck: true

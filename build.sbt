@@ -16,8 +16,8 @@ def requireOnlyLintFindings(result: Result[Unit]): Unit = result match {
     }) throw failure
 }
 
-val cncfVersion = "0.5.11-SNAPSHOT"
-val cozyVersion = "0.3.8"
+val cncfVersion = "0.5.11"
+val cozyVersion = "0.3.9"
 val coreVersion = "0.4.3"
 val modelVersion = "0.2.3"
 val collaboratorApiVersion = "0.2.0"

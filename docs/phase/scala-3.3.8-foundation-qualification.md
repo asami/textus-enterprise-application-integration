@@ -4,9 +4,9 @@ status=in-progress
 updated_at=2026-12-28
 owner=textus-enterprise-application-integration
 
-EAI has completed consumer qualification of the CNCF 0.5.11-SNAPSHOT candidate on Scala 3.3.8 before the Scala 3.9 migration. The development build uses the published Model and Core releases. The prior development qualification is retained below. Formal release requires a compatible immutable CNCF artifact and fresh consumer qualification.
+EAI has completed consumer qualification of the CNCF 0.5.11-SNAPSHOT candidate on Scala 3.3.8 before the Scala 3.9 migration. Qualification of the published CNCF 0.5.11 and Cozy 0.3.9 release set is in progress. The prior development qualification and its evidence remain below.
 
-## Development build inputs
+## Prior candidate build inputs
 
 | Input | Declared version | Artifact evidence |
 | --- | --- | --- |
@@ -59,8 +59,22 @@ The exact loaded CAR is identified in `validation-attempt-04-observations/car-ob
 - [x] Identify the exact CAR at ordinary load and retain synthetic managed Gmail success and denial results.
 - [x] Obtain independent review of the validated source and record the local commit.
 
-## Formal-release prerequisites
+## Stage 3 — Published foundation consumer qualification
 
-CNCF must supply an immutable Scala 3.3.8 artifact with the managed Gmail read, scope, account authorization and response-bound behavior from the candidate. Its producer full test recorded five failures in CAR discovery, storage initialization and AiRunner SPI selection. The lint rules binary and sources also remain snapshot inputs. Formal qualification requires reproducible lint inputs and evidence for the exact release set, including the published Model and Core pair.
+Stage Status:
+- Current status: `in-progress`
+- Owner: `textus-enterprise-application-integration`
+- Update rule: Close the stage only after the checklist is supported by retained results, independent review and the local commit.
 
-After the compatible releases are available, align SBT, project metadata, generation and CAR runtime coordinates. Repeat clean generation, compile, full and focused tests, lint, CAR creation, ordinary loading and synthetic Gmail qualification against that release set. Connected evidence and owner adoption continue under [CD-EAI](commons-delivery-plan.md#stage-2--connected-delivery-acceptance).
+The selected release set is Scala `3.3.8`, CNCF `0.5.11`, Cozy `0.3.9`, Model `0.2.3` and Core `0.4.3`. The published CNCF POM declares the selected Scala, Model and Core versions; the published Cozy POM selects SimpleModeler `1.1.32` for generation. EAI does not declare SimpleModeler as an application dependency. The CAR runtime metadata selects CNCF `0.5.11` as the intended test target; the declaration itself is not evidence of a successful test. Actual resolution, generation provenance and the loaded CAR identity still require observation.
+
+The initial native compile attempt stopped at Cozy's `UnregisteredPairAfterCatalogRefresh` acceptance diagnostic, before Scala generation and compilation. Its refreshed catalog did not register the CNCF `0.5.11` and Cozy `0.3.9` generation pair. The retained diagnostic is `eai-scala338-published-foundation/failed-generation-01.out` in the task record.
+
+An ordinary GET on 2026-12-28 subsequently observed the [official Cozy runtime catalog](https://www.simplemodeling.org/repository/cozy/runtime-catalog.yaml) registering the pair: Cozy `0.3.9` is active and stable, with module `org.simplemodeling:cozy_2.12:0.3.9`, Scala binary version `2.12`, and `0.5.11` in `cncfVersions`. The observation and catalog are retained under `eai-scala338-published-foundation/resume-01/` in the task record. This resolves the catalog registration prerequisite, but does not establish successful generation. Full and focused tests, lint, CAR generation and ordinary CAR loading remain pending for this release set. The local qualification commit and GitHub push remain held until the required validation, including the full test, passes on the candidate. Formal artifact publication and distribution remain Mini operations.
+
+- [ ] Retain actual release artifact origins and identities, clean generation provenance and successful compile.
+- [ ] Retain the full test results before focused reports overwrite them, and pass focused Gmail, TKL MaterialDelivery and Workflow regressions and Scala lint FixCheck.
+- [ ] Identify the exact generated CAR at ordinary load and retain synthetic Gmail success, mailbox rejection and provider rejection results.
+- [ ] Obtain independent review and record the validated local commit.
+
+The producer full test of the earlier snapshot candidate recorded five failures in CAR discovery, storage initialization and AiRunner SPI selection; that historical observation does not establish the result for the published release. The lint rules binary and sources remain snapshot inputs, so reproducible lint inputs remain a formal-release concern. Normal GitHub synchronization requires a passing full test on the actual candidate; publication and distribution are reserved for the Mini host. Connected evidence and owner adoption continue under [CD-EAI](commons-delivery-plan.md#stage-2--connected-delivery-acceptance).
