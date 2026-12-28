@@ -4,7 +4,7 @@ status=in-progress
 updated_at=2026-12-28
 owner=textus-enterprise-application-integration
 
-EAI is qualifying its final Scala 3.3.8 source before the Scala 3.9 migration. The development build selects the Cozy and sbt-cozy releases and retains the existing CNCF candidate that supplies managed Gmail. Formal release qualification depends on a compatible immutable CNCF artifact with the same managed Gmail contract.
+EAI has completed development qualification of its Scala 3.3.8 candidate before the Scala 3.9 migration. The development build selects the Cozy and sbt-cozy releases and retains the existing CNCF candidate that supplies managed Gmail. Formal release qualification remains open and depends on a compatible immutable CNCF artifact with the same managed Gmail contract and the immutable dependencies listed below.
 
 ## Development build inputs
 
@@ -24,7 +24,7 @@ The observed CNCF `0.5.10` release and local `0.5.10-SNAPSHOT` omit `org.goldenp
 ## Stage 1 — Development qualification
 
 Stage Status:
-- Current status: `IN_PROGRESS`
+- Current status: `DONE`
 - Owner: `textus-enterprise-application-integration`
 - Update rule: Update the checklist against retained native results and independent review. Mark the stage done when all four items are complete.
 
@@ -34,12 +34,12 @@ The CAR's `tested` declaration for CNCF `0.5.6-SNAPSHOT` carries forward the bas
 
 The native receipts report successful compile, full test, shared Scala lint FixCheck and focused test. Full test passed 338 tests in 16 suites, including CAR creation through the project build and ordinary local repository loading; focused testing passed 73 tests in six suites covering controlled Gmail extraction, MaterialDelivery and Workflow/Continuation. The resolved application dependencies include CNCF `0.5.6-SNAPSHOT`, core `0.4.3-SNAPSHOT`, model `0.2.2-SNAPSHOT`, collaborator API `0.2.0` and Scala library `3.3.8`. Generation provenance records CML input, Cozy `0.3.8`, SimpleModeler `1.1.31`, generator-side model `0.2.2` and 31 generated files. Lint uses sbt-scalafix `0.12.1`, Config `1.4.3`, Scalameta `4.9.3`, and both binary and sources of `org.simplemodeling:scala-lint-rules_2.13:0.1.0-SNAPSHOT`.
 
-The full test proves packaging and loading by the project-declared path, but the exact digest of the bytes loaded was not retained. A later focused build recreated the CAR before its digest was observed; that observation does not identify the full-test bytes. Independent review of the candidate found two documentation issues; their repair and independent re-review remain pending. The native evidence and review are retained under `eai-scala338-foundation-qualification/qualification-evidence-01.json` and `eai-scala338-foundation-qualification/review-01-result.json`.
+The full test proves packaging and loading by the project-declared path, but the exact digest of the bytes loaded was not retained. A later focused build recreated the CAR before its digest was observed; that observation does not identify the full-test bytes. Independent review found two documentation issues, which were corrected. All four native checks then passed on tree `a444326be7630c0e7242b54d8ec40a5f529343d8`, and independent re-review accepted that tree with no findings. Native Task `800734eb7eac8bfe7833b778988f58ba` completed validation, integrated review and local commit `402420b206b097d8f0a98f394fd480f37f6efacb`. This completes the four-item development checklist; formal-release prerequisites and connected CD-EAI acceptance remain open. Evidence is retained under `eai-scala338-foundation-qualification/qualification-evidence-01.json`, `review-02-result.json` and `advance-review-02/response.json` within the same task record.
 
 - [x] Retain exact resolved dependencies, fresh generation provenance and successful native compile.
 - [x] Retain full and focused test results covering the existing controlled Gmail extraction, TKL Material registration and Workflow/Continuation suites.
 - [x] Retain mandatory Scala lint results, the generated CAR identity and its successful ordinary load result.
-- [ ] Obtain independent review against the validated source.
+- [x] Obtain independent review against the validated source.
 
 ## Formal-release prerequisites
 
