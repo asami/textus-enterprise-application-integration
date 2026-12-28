@@ -23,7 +23,10 @@ build:
   cozyVersion: "0.3.8"
   dependencies:
     compile:
-      - "org.goldenport::goldenport-cncf:0.5.6-SNAPSHOT"
+      - "org.goldenport::goldenport-cncf:0.5.11-SNAPSHOT"
+      - "org.goldenport::goldenport-core:0.4.3"
+      - "org.simplemodeling::simplemodeling-model:0.2.3"
+      - "org.goldenport:cncf-collaborator-api:0.2.0"
 packaging:
   kind: car
   car:
@@ -31,10 +34,10 @@ packaging:
       dependencies: []
     runtime:
       cncf:
-        minimum: "0.5.6-SNAPSHOT"
-        maximum: "0.5.6-SNAPSHOT"
+        minimum: "0.5.11-SNAPSHOT"
+        maximum: "0.5.11-SNAPSHOT"
         excluded: []
-        tested: ["0.5.6-SNAPSHOT"]
+        tested: ["0.5.11-SNAPSHOT"]
 
 validation:
   fixCheck: true

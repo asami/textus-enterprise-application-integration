@@ -1,11 +1,36 @@
 package org.simplemodeling.textus.enterpriseapplicationintegration
 
+import cats.syntax.functor.*
 import io.circe.Json
 import java.net.URI
 import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets.UTF_8
-import java.time.{Instant, ZoneId}
-import java.util.Base64
+import java.nio.file.{Files, Path}
+import java.nio.file.attribute.PosixFilePermissions
+import java.time.{Clock, Instant, ZoneId, ZoneOffset}
+import java.util.{Base64, Comparator}
+import scala.util.{Try, Using}
+import org.goldenport.Consequence
+import org.goldenport.bag.Bag
+import org.goldenport.cncf.bootstrap.BootstrapConfig
+import org.goldenport.cncf.cli.CncfRuntime
+import org.goldenport.cncf.component.{Component, ComponentCreate, ComponentId, ComponentInstanceId, ComponentInstanceMetadata, ComponentOrigin}
+import org.goldenport.cncf.config.CncfConfigurationParameterCatalog
+import org.goldenport.cncf.context.{ExecutionContext, GlobalContext, GlobalRuntimeContext, PrincipalId}
+import org.goldenport.cncf.http.HttpDriver
+import org.goldenport.cncf.log.LogBackendHolder
+import org.goldenport.cncf.naming.NamingConventions
+import org.goldenport.cncf.oauth.{GoogleGmailRead, OAuthConnectionRuntime}
+import org.goldenport.cncf.security.{AuthenticationProvider, AuthenticationRequest, AuthenticationResult, IngressSecurityResolver}
+import org.goldenport.cncf.subsystem.{GenericSubsystemAuthenticationBinding,
+  GenericSubsystemAuthenticationProviderBinding, GenericSubsystemComponentBinding, GenericSubsystemDescriptor,
+  GenericSubsystemSecurityBinding, Subsystem}
+import org.goldenport.cncf.unitofwork.{ExecUowM, UnitOfWork, UnitOfWorkInterpreter}
+import org.goldenport.datatype.{ContentType, MimeType}
+import org.goldenport.http.{HttpResponse, HttpStatus}
+import org.goldenport.protocol.{Property, Protocol}
+import org.goldenport.record.Record
+import org.scalacheck.{Gen, Prop, Test}
 import org.scalatest.{GivenWhenThen, OptionValues}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
@@ -136,6 +161,62 @@ final class GmailMaterialAcquisitionSpec extends AnyWordSpec with Matchers with 
     }
   }
 
+  "Gmail acquisition through the CNCF managed read API" should {
+    "read only the eligible original after checking the bound mailbox before each request" in {
+      Given("the EAI acquisition program, a saved synthetic read-only grant and mixed thread metadata")
+      _with_native_gmail { (context, driver) =>
+        val client = _native_program
+        When("the native interpreter lists messages, selects a thread and reads the eligible original")
+        val program = for {
+          page <- client.list(_binding.source, _conditions, 1, None)
+          selection <- client.selectThread(_binding.source, page.messages.headOption.value.threadId, _conditions)
+          original <- client.readOriginal(_binding.source, selection, "eligible", _conditions, 1024)
+        } yield (selection, original)
+        val (selection, original) = _run_native(context, driver, program.value).TAKE.toOption.value
+
+        Then("each bounded content GET follows a mailbox check, with the exact selected bytes returned")
+        driver.paths.map(new URI(_).getPath) shouldBe Vector(
+          _profile_path, "/gmail/v1/users/me/messages",
+          _profile_path, "/gmail/v1/users/me/threads/thread1",
+          _profile_path, "/gmail/v1/users/me/messages/eligible")
+        selection.eligible.map(_.messageId) shouldBe Vector("eligible")
+        original.partialThread shouldBe true
+        original.parts.map(_.bytes) shouldBe Vector(_plain, _html)
+      }
+    }
+
+    "deny different mailboxes before any content is fetched" in {
+      Given("an operator with a saved grant bound to one exact synthetic mailbox")
+      _with_native_gmail { (context, driver) =>
+        val client = _native_program
+        val foreignmailboxes = Gen.choose(1, 999999).map(index => s"foreign-$index@example.invalid")
+        When("generated foreign mailbox identities are returned by the profile endpoint")
+        val result = Test.check(Test.Parameters.default.withMinSuccessfulTests(30), Prop.forAll(foreignmailboxes) { mailbox =>
+          driver.setMailbox(mailbox)
+          val program = client.list(_binding.source, _conditions, 1, None)
+          val outcome = _run_native(context, driver, program.value)
+          _web_status(outcome) == 403 && driver.paths.map(new URI(_).getPath) == Vector(_profile_path)
+        })
+        Then("every attempt receives a denial and stops at the profile check")
+        result.passed shouldBe true
+        result.succeeded should be >= 30
+      }
+    }
+
+    "surface a provider authorization denial without starting thread selection" in {
+      Given("a matching synthetic mailbox and a content response that denies authorization")
+      _with_native_gmail { (context, driver) =>
+        driver.denyContent()
+        val client = _native_program
+        When("the EAI discovery program requests the first page through CNCF")
+        val result = _run_native(context, driver, client.findEligibleThreads(_binding.source, _conditions, 1, None).value)
+        Then("CNCF returns a structured denial after only the profile and list requests")
+        _web_status(result) shouldBe 403
+        driver.paths.map(new URI(_).getPath) shouldBe Vector(_profile_path, "/gmail/v1/users/me/messages")
+      }
+    }
+  }
+
   "Lake contribution preparation" should {
     "preserve the bytes, partial thread and stable request correlation" in {
       Given("two original text representations of one selected Gmail message")
@@ -157,5 +238,211 @@ final class GmailMaterialAcquisitionSpec extends AnyWordSpec with Matchers with 
       resources.headOption.value.hcursor.get[Long]("byteLength") shouldBe Right(_plain.size.toLong)
       resources.headOption.value.hcursor.downField("contentDigest").get[String]("value").toOption.value should fullyMatch regex "[a-f0-9]{64}"
     }
+  }
+
+  private val _operator = "synthetic-gmail-operator"
+  private val _mailbox = "fixture-mailbox@example.invalid"
+  private val _access_token = "synthetic-gmail-access"
+  private val _scope = "https://www.googleapis.com/auth/gmail.readonly"
+  private val _gmail_origin = "https://gmail.googleapis.com"
+  private val _profile_path = "/gmail/v1/users/me/profile"
+  private val _clock = Clock.fixed(Instant.parse("2026-12-03T00:00:00Z"), ZoneOffset.UTC)
+
+  // Compose the EAI acquisition pipeline directly so that the real UoW can use a test HTTP driver.
+  private def _native_program: GmailReadClient.Program[ExecUowM] = new GmailReadClient.Program[ExecUowM]((source, request) => {
+    import GmailReadClient.Request
+    val response = request match {
+      case Request.ListMessages(after, before, size, token, limit) =>
+        GoogleGmailRead.listMessages(source.credentialRef, after, before, size, token, limit.toLong)
+      case Request.ThreadMetadata(id, limit) => GoogleGmailRead.threadMetadata(source.credentialRef, id, limit.toLong)
+      case Request.MessageOriginal(id, limit) => GoogleGmailRead.messageOriginal(source.credentialRef, id, limit.toLong)
+    }
+    response.map(value => GmailReadClient._decode_json(value.json))
+  })
+
+  private def _run_native[A](context: ExecutionContext, driver: HttpDriver, program: ExecUowM[A]): Consequence[A] = {
+    val uow = new UnitOfWork(context) {
+      override def httpDriver: HttpDriver = driver
+    }
+    new UnitOfWorkInterpreter(uow).run(program)
+  }
+
+  private def _web_status(outcome: Consequence[?]): Int = outcome match {
+    case Consequence.Failure(conclusion) => conclusion.status.webCode.code
+    case Consequence.Success(_) => 200
+  }
+
+  private final class NativeDriver extends HttpDriver {
+    private var _paths = Vector.empty[String]
+    private var _profile_mailbox = _mailbox
+    private var _deny_content = false
+
+    def paths: Vector[String] = _paths
+    def setMailbox(mailbox: String): Unit = {
+      _profile_mailbox = mailbox
+      _paths = Vector.empty
+    }
+    def denyContent(): Unit = { _deny_content = true }
+
+    override def get(path: String, headers: Map[String, String], properties: Vector[Property]): HttpResponse = {
+      _paths = _paths :+ path
+      val uri = new URI(path)
+      uri.getHost shouldBe "gmail.googleapis.com"
+      headers.get("Authorization") shouldBe Some(s"Bearer ${_access_token}")
+      properties should contain (Property("http.follow-redirects", "false", None))
+      uri.getPath match {
+        case `_profile_path` =>
+          uri.getQuery shouldBe "fields=emailAddress"
+          _response(HttpStatus.Ok, Json.obj("emailAddress" -> Json.fromString(_profile_mailbox)))
+        case "/gmail/v1/users/me/messages" if _deny_content =>
+          _response(HttpStatus.fromInt(403).value, Json.obj("error" -> Json.fromString("synthetic denial")))
+        case "/gmail/v1/users/me/messages" =>
+          uri.getQuery should include ("maxResults=1")
+          _response(HttpStatus.Ok, _list)
+        case "/gmail/v1/users/me/threads/thread1" =>
+          uri.getQuery should include ("format=metadata")
+          _response(HttpStatus.Ok, _thread)
+        case "/gmail/v1/users/me/messages/eligible" =>
+          uri.getQuery should include ("format=full")
+          _response(HttpStatus.Ok, _body)
+        case _ => fail("Unexpected synthetic Gmail GET")
+      }
+    }
+    override def post(path: String, body: Option[String], headers: Map[String, String], properties: Vector[Property]): HttpResponse =
+      fail("The synthetic grant needs no token exchange")
+    override def put(path: String, body: Option[String], headers: Map[String, String], properties: Vector[Property]): HttpResponse =
+      fail("Gmail acquisition issues only GET requests")
+
+    private def _response(status: HttpStatus, body: Json): HttpResponse =
+      HttpResponse.Text(status, ContentType(MimeType("application/json"), Some(UTF_8)), Bag.text(body.noSpaces, UTF_8), Record.empty)
+  }
+
+  private def _with_native_gmail[A](body: (ExecutionContext, NativeDriver) => A): A = {
+    val mode = PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------"))
+    val root = Files.createTempDirectory("eai-native-gmail-", mode).toRealPath()
+    val previousruntime = GlobalRuntimeContext.current
+    val previousglobal = Try(GlobalContext.globalContext).toOption
+    val previouslog = LogBackendHolder.backend
+    val runtime = new CncfRuntime()
+    try {
+      val id = EnterpriseApplicationIntegrationComponent.componentId
+      val arguments = _write_host_configuration(root, id)
+      val handle = runtime.initializeHandle(BootstrapConfig(cwd = root, args = arguments)).TAKE
+      try {
+        val subsystem = handle.subsystem
+        val connection = _write_native_grant(root, id)
+        val settings = Map(OAuthConnectionRuntime.configurationKey.name -> connection.toUri.toString)
+        val params = ComponentCreate(subsystem, ComponentOrigin.Repository("eai-native-gmail-spec"))
+          .withInstanceMetadata(ComponentInstanceMetadata(id.name, ComponentInstanceId.default(id).instance,
+            settings, componentId = Some(id)))
+        val bundle = new impl.ComponentFactory().create(params)
+        subsystem.add(bundle)
+        _add_authentication(subsystem, root)
+        val base = ExecutionContext.create(_clock)
+        val component = bundle.primary
+        component.withScopeContext(subsystem.globalRuntimeContext)
+        val context = IngressSecurityResolver.resolve(base.withScope(component.scopeContext),
+          Map("access_token" -> "synthetic-operator-token")).TAKE.executionContext.withScope(component.scopeContext)
+        body(context, new NativeDriver)
+      } finally handle.close()
+    } finally {
+      try runtime.closeEmbedding()
+      finally {
+        GlobalRuntimeContext.current = previousruntime
+        previousglobal.foreach(GlobalContext.set)
+        previouslog.foreach(LogBackendHolder.install)
+        Using.resource(Files.walk(root)) { paths =>
+          paths.sorted(Comparator.reverseOrder[Path]()).forEach(path => Files.delete(path))
+        }
+      }
+    }
+  }
+
+  private def _write_host_configuration(root: Path, id: ComponentId): Array[String] = {
+    val plan = Json.obj("schema" -> Json.fromString("cncf.runtime-http-execution.v1"),
+      "baseUrl" -> Json.fromString(_gmail_origin + "/"),
+      "limits" -> Json.obj("connectTimeoutMillis" -> Json.fromInt(1000), "readTimeoutMillis" -> Json.fromInt(1000),
+        "responseBytes" -> Json.fromInt(1048576)),
+      "grants" -> Json.arr(Json.obj("componentId" -> Json.fromString(id.name),
+        "origins" -> Json.arr(Json.fromString(_gmail_origin)), "methods" -> Json.arr(Json.fromString("GET")))))
+    val config = Json.obj(CncfConfigurationParameterCatalog.SUBSYSTEM_HTTP_EXECUTION_PLAN_KEY -> Json.fromString(plan.noSpaces),
+      "textus.component.datastores.application.policy" -> Json.fromString("local-only"))
+    Files.writeString(Files.createDirectories(root.resolve(".textus")).resolve("config.json"), config.noSpaces, UTF_8)
+    val descriptor = root.resolve("test.yaml")
+    Files.writeString(descriptor,
+      """kind: test-descriptor
+        |execution:
+        |  profile: controlled
+        |  key: eai-native-gmail
+        |  time:
+        |    mode: manual
+        |    start-at: '2026-12-03T00:00:00Z'
+        |  random:
+        |    mode: seeded
+        |    seed: eai-native-gmail
+        |  ids:
+        |    mode: deterministic
+        |  scheduler:
+        |    mode: manual
+        |  ordering:
+        |    mode: deterministic
+        |""".stripMargin, UTF_8)
+    Array(s"--textus.test.descriptor=$descriptor", s"--textus.test.home.path=${root.resolve("home")}",
+      "--textus.test.home.inherit.runtime=false", "--textus.test.home.inherit.repositories=false",
+      "--textus.test.home.inherit.local-data=false")
+  }
+
+  private def _add_authentication(subsystem: Subsystem, root: Path): Unit = {
+    val owner = subsystem
+    val id = ComponentId("org.example.SyntheticGmailAuth")
+    val name = "synthetic-gmail-auth"
+    val provider = new AuthenticationProvider {
+      override val name: String = "synthetic-operator"
+      override def authenticate(request: AuthenticationRequest)(using ExecutionContext): Consequence[Option[AuthenticationResult]] =
+        Consequence.success(Option.when(request.accessToken.contains("synthetic-operator-token"))(
+          AuthenticationResult(PrincipalId(_operator))))
+    }
+    val component = new Component {
+      override val core: Component.Core = Component.Core.create(id.name, id, ComponentInstanceId.default(id), Protocol.empty)
+      override def subsystem: Option[Subsystem] = Some(owner)
+      override def authenticationProviders: Vector[AuthenticationProvider] = Vector(provider)
+    }.withArtifactMetadata(Component.ArtifactMetadata(sourceType = "spec", name = id.name, version = "0.0.0", component = Some(name)))
+    subsystem.withDescriptor(GenericSubsystemDescriptor(root.resolve("subsystem.yaml"), subsystem.name,
+      componentBindings = Vector(GenericSubsystemComponentBinding(name)),
+      security = Some(GenericSubsystemSecurityBinding(authentication = Some(GenericSubsystemAuthenticationBinding(
+        convention = Some("enabled"), fallbackPrivilege = Some("disabled"),
+        providers = Vector(GenericSubsystemAuthenticationProviderBinding(provider.name, name, enabled = Some(true)))))))))
+    subsystem.add(component)
+  }
+
+  private def _write_native_grant(root: Path, id: ComponentId): Path = {
+    val connection = _binding.source.credentialRef
+    val segment = NamingConventions.toNormalizedSegment(id.localId.value())
+    val redirect = s"http://127.0.0.1:8123/web/$segment/connections/$connection/callback"
+    val client = "synthetic-gmail-client"
+    val provider = "google-gmail"
+    val scopes = Json.arr(Json.fromString(_scope))
+    val grant = root.resolve("grant.json")
+    val config = root.resolve("connection.json")
+    val common = Vector("connectionId" -> Json.fromString(connection), "ownerId" -> Json.fromString(_operator))
+    val clientbinding = Json.obj("providerId" -> Json.fromString(provider),
+      "authorizationEndpoint" -> Json.fromString("https://accounts.google.com/o/oauth2/v2/auth"),
+      "tokenEndpoint" -> Json.fromString("https://oauth2.googleapis.com/token"),
+      "clientId" -> Json.fromString(client), "redirectUri" -> Json.fromString(redirect), "requestedScopes" -> scopes)
+    _write_private(grant, Json.obj((common ++ Vector("schema" -> Json.fromString("cncf.oauth-credential/1"),
+      "client" -> clientbinding, "accessToken" -> Json.fromString(_access_token), "grantedScopes" -> scopes,
+      "expiresAt" -> Json.fromString(_clock.instant().plusSeconds(3600).toString)))*))
+    _write_private(config, Json.obj((common ++ Vector("schema" -> Json.fromString("cncf.oauth-connection/1"),
+      "provider" -> Json.fromString(provider), "gmailMailbox" -> Json.fromString(_mailbox),
+      "clientId" -> Json.fromString(client), "redirectUri" -> Json.fromString(redirect), "scopes" -> scopes,
+      "credentialFile" -> Json.fromString(grant.toString), "returnPath" -> Json.fromString(s"/web/$segment/home")))*))
+    config
+  }
+
+  private def _write_private(path: Path, json: Json): Unit = {
+    val permissions = PosixFilePermissions.fromString("rw-------")
+    Files.createFile(path, PosixFilePermissions.asFileAttribute(permissions))
+    Files.writeString(path, json.noSpaces, UTF_8)
+    ()
   }
 }

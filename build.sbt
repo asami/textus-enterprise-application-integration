@@ -16,9 +16,10 @@ def requireOnlyLintFindings(result: Result[Unit]): Unit = result match {
     }) throw failure
 }
 
-val cncfVersion = "0.5.6-SNAPSHOT"
+val cncfVersion = "0.5.11-SNAPSHOT"
 val cozyVersion = "0.3.8"
-val modelVersion = "0.2.2-SNAPSHOT"
+val coreVersion = "0.4.3"
+val modelVersion = "0.2.3"
 val collaboratorApiVersion = "0.2.0"
 val circeVersion = "0.14.6"
 
@@ -35,7 +36,7 @@ lazy val root = project.in(file("."))
       "SimpleModeling.org" at "https://www.simplemodeling.org/repository/maven"),
     libraryDependencies ++= Seq(
       "org.goldenport" %% "goldenport-cncf" % cncfVersion,
-      "org.goldenport" %% "goldenport-core" % "0.4.3-SNAPSHOT",
+      "org.goldenport" %% "goldenport-core" % coreVersion,
       "org.simplemodeling" %% "simplemodeling-model" % modelVersion,
       "org.goldenport" % "cncf-collaborator-api" % collaboratorApiVersion,
       "org.typelevel" %% "cats-core" % "2.10.0",
@@ -153,6 +154,14 @@ lazy val root = project.in(file("."))
       sharedScalaLintReporter.value.getOrElse(sys.error("Selected native lint input is absent")).finish()
     },
     Test / parallelExecution := false,
+    // The CNCF embedding fixture installs process-global state that its API cannot clear.
+    Test / testGrouping := {
+      val tests = (Test / definedTests).value
+      val (gmail, other) = tests.partition(_.name ==
+        "org.simplemodeling.textus.enterpriseapplicationintegration.GmailMaterialAcquisitionSpec")
+      Seq(Tests.Group("other-tests", other, Tests.InProcess)) ++
+        gmail.map(test => Tests.Group("gmail-isolated", Seq(test), Tests.SubProcess(ForkOptions())))
+    },
     Test / resourceGenerators += Def.task {
       val archive = cozyBuildCar.value
       val out = (Test / resourceManaged).value / "eai-car-path.txt"

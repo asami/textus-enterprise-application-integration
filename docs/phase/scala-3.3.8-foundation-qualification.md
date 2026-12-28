@@ -4,7 +4,7 @@ status=in-progress
 updated_at=2026-12-28
 owner=textus-enterprise-application-integration
 
-EAI has completed development qualification of its Scala 3.3.8 candidate before the Scala 3.9 migration. The development build selects the Cozy and sbt-cozy releases and retains the existing CNCF candidate that supplies managed Gmail. Formal release qualification remains open and depends on a compatible immutable CNCF artifact with the same managed Gmail contract and the immutable dependencies listed below.
+EAI is qualifying a new Scala 3.3.8 foundation before the Scala 3.9 migration. The development build selects the CNCF candidate that includes managed Gmail and uses the published Model and Core releases. The prior development qualification is retained below. Formal release requires a compatible immutable CNCF artifact and fresh consumer qualification.
 
 ## Development build inputs
 
@@ -14,14 +14,12 @@ EAI has completed development qualification of its Scala 3.3.8 candidate before 
 | SBT | `1.12.6` | SBT version declared by the sbt-cozy release POM |
 | Cozy | `org.simplemodeling:cozy_2.12:0.3.8` | Published release. Its POM selects `org.simplemodeling:simplemodeler_2.12:1.1.31`. |
 | sbt-cozy | `org.goldenport:sbt-cozy_2.12_1.0:0.1.19` | Published release. |
-| CNCF | `org.goldenport:goldenport-cncf_3:0.5.6-SNAPSHOT` | Local artifact supplied at the development coordinate from producer commit `7ecca90c143ccbccb548d5e62b3b6b34814db02d`. |
-| CNCF library dependencies | `org.goldenport:goldenport-core_3:0.4.3-SNAPSHOT`, `org.simplemodeling:simplemodeling-model_3:0.2.2-SNAPSHOT`, `org.goldenport:cncf-collaborator-api:0.2.0` | Exact versions declared in the selected CNCF candidate's POM. |
+| CNCF | `org.goldenport:goldenport-cncf_3:0.5.11-SNAPSHOT` | Producer `publishLocal` registered the candidate from base `0fdd44e0420ca6b26100604ca392ae1613278a0e` and the 28-file qualification delta. The receipt identifies the JAR by SHA-256 `2c1721aa5d3fe88cc823cdb3c63b3cf7efc87d63964cfacf8c415825238cba17`. |
+| CNCF library dependencies | `org.goldenport:goldenport-core_3:0.4.3`, `org.simplemodeling:simplemodeling-model_3:0.2.3`, `org.goldenport:cncf-collaborator-api:0.2.0` | The candidate POM declares these exact versions. The producer compared the resolved Model JAR with the release and recorded SHA-256 `c99f25615115c84751a003f3fc0b83daf42c83885b97ebcfcff44c2c983e7651`. |
 
-The retained task evidence `eai-scala338-foundation-qualification/artifact-selection.json` identifies the files inspected during selection. The candidate validation evidence records resolved artifacts and generation provenance in `eai-scala338-foundation-qualification/qualification-evidence-01.json`. [Cozy Maven metadata](https://www.simplemodeling.org/repository/maven/org/simplemodeling/cozy_2.12/maven-metadata.xml) · [sbt-cozy Maven metadata](https://www.simplemodeling.org/repository/maven/org/goldenport/sbt-cozy_2.12_1.0/maven-metadata.xml)
+The development CAR declares `0.5.11-SNAPSHOT` as its exact CNCF compatibility and test target. EAI consumes the artifact through standard local Ivy resolution. The producer handoff and publication receipt are retained under `eai-cncf0511-model023-connection/producer-handoff.md` and `eai-cncf0511-model023-connection/producer-eai-local-publication-artifacts.json` in the task record. Each publication at that coordinate requires a new comparison of the resolved artifacts to the receipt. [Cozy Maven metadata](https://www.simplemodeling.org/repository/maven/org/simplemodeling/cozy_2.12/maven-metadata.xml) · [sbt-cozy Maven metadata](https://www.simplemodeling.org/repository/maven/org/goldenport/sbt-cozy_2.12_1.0/maven-metadata.xml)
 
-The observed CNCF `0.5.10` release and local `0.5.10-SNAPSHOT` omit `org.goldenport.cncf.oauth.GoogleGmailRead`. The producer source at `af95c83dbc2815c5d2c474aa00aad3fdeeb6bce5` declares `0.5.11-SNAPSHOT` and also lacks the API. No normally resolved `0.5.11-SNAPSHOT` artifact was found. The managed Gmail program requires the CNCF read-only authorization and bounded Gmail operations supplied by the retained candidate. The development CAR declares only that exact runtime in its compatibility range. [CNCF Maven metadata](https://www.simplemodeling.org/repository/maven/org/goldenport/goldenport-cncf_3/maven-metadata.xml)
-
-## Stage 1 — Development qualification
+## Stage 1 — Prior development qualification
 
 Stage Status:
 - Current status: `DONE`
@@ -30,7 +28,7 @@ Stage Status:
 
 Native compile invokes Cozy generation from the checked-in CML after clearing its managed Scala output and path manifest. The test build requests the CAR from `cozyBuildCar` for [CarLoadIntegrationSpec](../../src/test/scala/org/simplemodeling/textus/enterpriseapplicationintegration/CarLoadIntegrationSpec.scala), which checks the five MailExtraction operations through CNCF's local file repository. Existing specifications cover synthetic Gmail responses, controlled TKL MaterialDelivery and Workflow/Continuation.
 
-The CAR's `tested` declaration for CNCF `0.5.6-SNAPSHOT` carries forward the baseline runtime qualification from tree `dbb0f20709d4d8e19cfe2b4a095c5983f4f374d4`. The fresh checks below cover Cozy 0.3.8 generation, the new CAR and its ordinary load. They apply to candidate tree `ba32c947f07d797528335a71da6d4992c42c0f3e`, before this documentation repair. [Baseline validation results](commons-delivery-plan.md#owner-status-ledger)
+The prior CAR's `tested` declaration for CNCF `0.5.6-SNAPSHOT` carried forward the baseline runtime qualification from tree `dbb0f20709d4d8e19cfe2b4a095c5983f4f374d4`. Tree `ba32c947f07d797528335a71da6d4992c42c0f3e` added Cozy 0.3.8 generation and ordinary CAR loading. [Baseline validation results](commons-delivery-plan.md#owner-status-ledger)
 
 The native receipts report successful compile, full test, shared Scala lint FixCheck and focused test. Full test passed 338 tests in 16 suites, including CAR creation through the project build and ordinary local repository loading; focused testing passed 73 tests in six suites covering controlled Gmail extraction, MaterialDelivery and Workflow/Continuation. The resolved application dependencies include CNCF `0.5.6-SNAPSHOT`, core `0.4.3-SNAPSHOT`, model `0.2.2-SNAPSHOT`, collaborator API `0.2.0` and Scala library `3.3.8`. Generation provenance records CML input, Cozy `0.3.8`, SimpleModeler `1.1.31`, generator-side model `0.2.2` and 31 generated files. Lint uses sbt-scalafix `0.12.1`, Config `1.4.3`, Scalameta `4.9.3`, and both binary and sources of `org.simplemodeling:scala-lint-rules_2.13:0.1.0-SNAPSHOT`.
 
@@ -41,8 +39,24 @@ The full test proves packaging and loading by the project-declared path, but the
 - [x] Retain mandatory Scala lint results, the generated CAR identity and its successful ordinary load result.
 - [x] Obtain independent review against the validated source.
 
+## Stage 2 — CNCF 0.5.11-SNAPSHOT consumer qualification
+
+Stage Status:
+- Current status: `IN_PROGRESS`
+- Owner: `textus-enterprise-application-integration`
+- Update rule: Close the stage after the candidate evidence, independent review and local integration commit cover the checklist.
+
+The native Gmail specification composes the EAI acquisition pipeline with `GoogleGmailRead` in a CNCF unit of work and uses a synthetic HTTP driver. The CAR specification independently loads the packaged EAI component through the ordinary file repository and reports the archive and actual runtime JAR digests. The controlled TKL Material registration and Workflow/Continuation suites retain their own regression coverage. [Gmail specification](../../src/test/scala/org/simplemodeling/textus/enterpriseapplicationintegration/GmailMaterialAcquisitionSpec.scala) · [CAR specification](../../src/test/scala/org/simplemodeling/textus/enterpriseapplicationintegration/CarLoadIntegrationSpec.scala)
+
+Cozy 0.3.8 generation internally uses Model 0.2.2; EAI compile, test and runtime resolve the published Model 0.2.3.
+
+- [ ] Match the CNCF, Model and Core artifacts on the compile, test and runtime classpaths to the producer and release evidence.
+- [ ] Retain clean Cozy generation, compile, full and focused regression results, and Scala lint FixCheck results.
+- [ ] Identify the exact CAR at ordinary load and retain synthetic managed Gmail success and denial results.
+- [ ] Obtain independent review of the validated source and record the local commit.
+
 ## Formal-release prerequisites
 
-CNCF needs to integrate the managed Gmail read operations and their OAuth authorization and execution support from `7ecca90c143ccbccb548d5e62b3b6b34814db02d` into the maintained Scala 3.3.8 producer line. The CNCF owner must verify the read-only scope, account authorization and bounded-response behavior and supply an immutable artifact that includes the API. Formal release also requires identifying and qualifying immutable, Scala 3.3.8-compatible coordinates for `org.goldenport:goldenport-core_3` and `org.simplemodeling:simplemodeling-model_3` to replace the resolved snapshots. Their compatible release versions are not yet established by this evidence. The lint rules binary and sources are also snapshot inputs; identify immutable reproducible lint inputs. Cozy release generation requires evidence for the exact immutable CNCF/Cozy and dependency set.
+CNCF must supply an immutable Scala 3.3.8 artifact with the managed Gmail read, scope, account authorization and response-bound behavior from the candidate. Its producer full test recorded five failures in CAR discovery, storage initialization and AiRunner SPI selection. The lint rules binary and sources also remain snapshot inputs. Formal qualification requires reproducible lint inputs and evidence for the exact release set, including the published Model and Core pair.
 
-After the compatible releases are available, align SBT, project metadata, generation and CAR runtime coordinates with the resolved artifacts. Repeat clean generation, compile, full and focused tests, lint, CAR creation and ordinary loading against that release set. Connected evidence and owner adoption continue under [CD-EAI](commons-delivery-plan.md#stage-2--connected-delivery-acceptance).
+After the compatible releases are available, align SBT, project metadata, generation and CAR runtime coordinates. Repeat clean generation, compile, full and focused tests, lint, CAR creation, ordinary loading and synthetic Gmail qualification against that release set. Connected evidence and owner adoption continue under [CD-EAI](commons-delivery-plan.md#stage-2--connected-delivery-acceptance).
