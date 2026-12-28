@@ -22,21 +22,22 @@ import org.simplemodeling.textus.enterpriseapplicationintegration.TklMaterialDel
 
 /**
   * @since   Nov. 27, 2026
-  * @version Nov. 27, 2026
+  * @version Dec. 29, 2026
   */
 final class ComponentFactory private (
-    gmailProvider: Option[GmailToLake => Consequence[GmailReadClient]], clock: Clock)
+    gmailProvider: Option[GmailToLake => Consequence[GmailReadClient]], clock: Option[Clock])
     extends Component.BundleFactory {
-  def this(gmailProvider: GmailToLake => Consequence[GmailReadClient], clock: Clock) = this(Some(gmailProvider), clock)
-  def this(gmailProvider: GmailToLake => Consequence[GmailReadClient]) = this(gmailProvider, Clock.systemUTC())
-  def this() = this(None, Clock.systemUTC())
+  def this(gmailProvider: GmailToLake => Consequence[GmailReadClient], clock: Clock) = this(Some(gmailProvider), Some(clock))
+  def this(gmailProvider: GmailToLake => Consequence[GmailReadClient]) = this(Some(gmailProvider), None)
+  def this() = this(None, None)
 
   override val primaryFactory: Component.PrimaryComponentFactory = new ExtractionPrimaryFactory(gmailProvider, clock)
   override def componentletFactories: Vector[Component.ComponentletFactory] = Vector.empty
 }
 
-private final class ExtractionPrimaryFactory(gmailProvider: Option[GmailToLake => Consequence[GmailReadClient]], clock: Clock)
+private final class ExtractionPrimaryFactory(gmailProvider: Option[GmailToLake => Consequence[GmailReadClient]], clock: Option[Clock])
     extends EnterpriseApplicationIntegrationComponent.Factory with Component.PrimaryComponentFactory {
+  private val _checkout_root = Path.of("").toAbsolutePath.normalize()
   override val MailExtraction: EnterpriseApplicationIntegrationComponent.MailExtractionServiceFactory =
     new MailExtractionFactory
 
@@ -45,14 +46,14 @@ private final class ExtractionPrimaryFactory(gmailProvider: Option[GmailToLake =
       ExtractionPrimaryComponent.gmailAccountKey, OAuthConnectionRuntime.configurationKey)
 
   override protected def create_Component(params: ComponentCreate): Component =
-    new ExtractionPrimaryComponent(gmailProvider, clock)
+    new ExtractionPrimaryComponent(gmailProvider, clock, _checkout_root)
 
   override protected def create_Core(params: ComponentCreate, comp: Component): Component.Core =
     spec_create(EnterpriseApplicationIntegrationComponent.name, EnterpriseApplicationIntegrationComponent.componentId,
       Vector(EnterpriseApplicationIntegrationComponent.MailExtractionService))
 }
 
-private final class ExtractionPrimaryComponent(gmailProvider: Option[GmailToLake => Consequence[GmailReadClient]], clock: Clock)
+private final class ExtractionPrimaryComponent(gmailProvider: Option[GmailToLake => Consequence[GmailReadClient]], clock: Option[Clock], checkoutroot: Path)
     extends EnterpriseApplicationIntegrationComponent with OAuthConnectionRuntime {
   import ExtractionPrimaryComponent.*
 
@@ -80,13 +81,13 @@ private final class ExtractionPrimaryComponent(gmailProvider: Option[GmailToLake
     properties <- initializationParameters.resolve(propertiesKey)
     path <- properties.value.flatMap(value => Try(Path.of(value)).toOption)
       .fold[Consequence[Path]](Consequence.configurationInvalid("Private EAI properties are unavailable"))(Consequence.success)
-    binding <- ExtractionConfiguration.load(path, Path.of(sys.props("user.dir"))).fold(
+    binding <- ExtractionConfiguration.load(path, checkoutroot).fold(
       _ => Consequence.configurationInvalid("Private EAI properties are invalid"), Consequence.success
     )
   } yield binding
 
-  final def admitRetryWindow(binding: GmailToLake): Consequence[Unit] =
-    if (clock.instant().isBefore(binding.retryCutoffExclusive)) Consequence.unit
+  final def admitRetryWindow(binding: GmailToLake, core: ActionCall.Core): Consequence[Unit] =
+    if (clock.getOrElse(core.executionContext.clock).instant().isBefore(binding.retryCutoffExclusive)) Consequence.unit
     else Consequence.stateConflict("The extraction retry deadline has passed")
 
   /** Injected clients are trusted capabilities; the default route uses the current native UoW. */
@@ -236,7 +237,7 @@ object MailExtractionFactory {
     protected final def operator_binding: Consequence[GmailToLake] =
       _component.flatMap(_.operatorBinding(core))
     protected final def admit_retry_window(binding: GmailToLake): Consequence[Unit] =
-      _component.flatMap(_.admitRetryWindow(binding))
+      _component.flatMap(_.admitRetryWindow(binding, core))
 
     protected final def admit_destination(binding: GmailToLake): Consequence[Long] =
       TklMaterialDeliveryClient.fromAction(core).admitDestination(binding.destination).fold(

@@ -58,6 +58,14 @@ For the December edition, bind a finite selection at the agreed cutoff and proce
 Validate required filters, destination authorization, supported adapter capability and finite limits before source effects or destination writes.
 Honor the current stop policy before each admitted source/destination stage; started work is reported in flight and reconciled.
 Retain binding version, source/destination correspondence, limits and unresolved outcomes in native durable owner state.
+The private persisted checkpoint uses the standard semantic JSON datatype
+for the application's versioned serialized representation. Decode it through
+the existing extraction codec and validate its owner/selection identity before
+resuming; selecting a storage datatype does not relax those checks or grant
+provider authority. Existing raw JSON checkpoint columns remain readable and
+are written without an extra wrapper. Public identifier, cursor, reference and
+outcome-payload fields use nonempty nominal string datatypes; their external
+wire values remain strings and their application validation remains mandatory.
 Use the agreed delivery/registration intent and owner lookup to distinguish same-intent retry, changed input and deliberate new extraction.
 After a timeout or crash, query authoritative state before any repeat effect. Restart does not reset consumed limits or convert unknown results to success.
 Destination failure never grants publication authority; unsupported required conditions fail explicitly rather than widening selection.

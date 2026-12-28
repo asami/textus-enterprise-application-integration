@@ -12,7 +12,7 @@ import org.simplemodeling.textus.enterpriseapplicationintegration.TklMaterialDes
 /** Durable selection state. The CNCF entity revision is the write admission boundary. */
 /**
   * @since   Nov. 27, 2026
-  * @version Nov. 27, 2026
+  * @version Dec. 29, 2026
   */
 final case class ExtractionProgress private (
   owner: String,
@@ -170,7 +170,10 @@ object ExtractionProgress {
   }
 
   private[enterpriseapplicationintegration] def _encode(state: ExtractionProgress): String =
-    Json.obj("schema" -> Json.fromString("textus.eai-extraction-progress/1"), "progress" -> _codec(state)).noSpaces
+    _encode_json(state).noSpaces
+
+  private[enterpriseapplicationintegration] def _encode_json(state: ExtractionProgress): Json =
+    Json.obj("schema" -> Json.fromString("textus.eai-extraction-progress/1"), "progress" -> _codec(state))
 
   private[enterpriseapplicationintegration] def _decode(text: String): Consequence[ExtractionProgress] = {
     val parsed = for {

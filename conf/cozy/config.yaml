@@ -1,0 +1,5 @@
+warehouse:
+  repository: ../../maven-repository
+  repository_artifacts:
+    include:
+      - car

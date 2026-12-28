@@ -8,7 +8,7 @@ project:
   component:
     name: EnterpriseApplicationIntegration
     className: EnterpriseApplicationIntegrationComponent
-    version: 0.1.0-SNAPSHOT
+    version: 0.1.0
   identity:
     qualified: org.simplemodeling.textus.EnterpriseApplicationIntegration
     organization: org.simplemodeling.textus
@@ -37,7 +37,13 @@ packaging:
         minimum: "0.5.11"
         maximum: "0.5.11"
         excluded: []
-        tested: ["0.5.11"]
+        tested:
+          - "0.5.11"
+
+warehouse:
+  repository_artifacts:
+    include:
+      - car
 
 validation:
   fixCheck: true

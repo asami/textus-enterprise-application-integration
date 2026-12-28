@@ -17,10 +17,12 @@ import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import org.simplemodeling.textus.enterpriseapplicationintegration.ExtractionProgressEntity.{Draft, Row, collectionId, revisionBinding}
 import org.simplemodeling.textus.enterpriseapplicationintegration.TklMaterialDeliveryClient.{Command, Intent, Progress}
+import org.goldenport.cncf.entity.EntityStoreRowMapping
+import org.goldenport.record.Record
 
 /**
   * @since   Nov. 27, 2026
-  * @version Nov. 27, 2026
+  * @version Dec. 29, 2026
   */
 final class ExtractionProgressSpec extends AnyWordSpec with Matchers with GivenWhenThen with OptionValues {
   private val _owner = "synthetic-operator"
@@ -66,9 +68,25 @@ final class ExtractionProgressSpec extends AnyWordSpec with Matchers with GivenW
     _get(ExtractionProgressEntity.decode(snapshot)).progress
 
   private def _save(snapshot: EntitySnapshot[Row], state: ExtractionProgress)(using ExecutionContext): EntitySnapshot[Row] =
-    _get(EntityStore.standard().update(snapshot.entity.withProgress(ExtractionProgress._encode(state)), snapshot.revision))
+    _get(EntityStore.standard().update(snapshot.entity.withProgress(ExtractionProgress._encode_json(state)), snapshot.revision))
 
   "CNCF-backed extraction progress" should {
+    "read existing raw JSON checkpoint rows and preserve their physical representation" in {
+      Given("the raw JSON written before progress used the semantic JSON datatype")
+      val state = _get(ExtractionProgress.open(_owner, "selection1", _binding, _messages))
+      val physical = ExtractionProgress._encode(state)
+      val draft = _get(ExtractionProgressEntity.draft(state))
+      val persistent = summon[EntityPersistent[Row]]
+      val field = persistent.storeRowMapping.value.fields.find(_.logicalName == "progress").value
+      val mapping = EntityStoreRowMapping(Vector(field))
+      When("the current generated mapping reads that old physical field")
+      val decoded = _get(mapping.decode(collectionId, Record.data("progress" -> physical)))
+      Then("it returns the application checkpoint and writes the same raw JSON without a wrapper")
+      decoded.getAny("progress").value shouldBe draft.progress
+      _get(mapping.encode(collectionId, Record.data("progress" -> draft.progress)))
+        .getString("progress").value shouldBe physical
+    }
+
     "allow the same preparation after authoritative absence while retaining the reserved message" in {
       Given("a native preparation reservation persisted before any Lake operation")
       val root = Files.createDirectories(Path.of("target/eai-progress-spec")).toAbsolutePath

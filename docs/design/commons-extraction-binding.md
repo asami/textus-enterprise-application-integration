@@ -5,6 +5,15 @@ binding. Its source is Gmail, its conditions select eligible message metadata,
 and its destination is a logical Knowledge Lake Material scope. The example
 contains synthetic references. The actual file belongs outside Git.
 
+The private properties reader is an explicit host configuration provider. Its
+filesystem access is limited to the configured external file; it does not serve
+as an application data store. The factory captures the checkout root at host
+construction so file admission does not inspect process properties per action.
+Retry admission uses the current CNCF execution clock by default. An explicitly
+injected clock remains available to controlled provider fixtures. The production
+bundle uses explicit ServiceLoader selection to retain operator admission and
+optimistic checkpoint persistence rather than selecting a generated bare factory.
+
 The source checks Gmail's `internalDate` in the configured timezone's 2026
 interval and before the retained selection cutoff. The binding separately requires
 `limits.retryCutoffExclusive`, an offset timestamp later than the selection cutoff.

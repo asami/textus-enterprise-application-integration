@@ -15,7 +15,7 @@ import org.simplemodeling.textus.enterpriseapplicationintegration.TklMaterialDes
 /** EAI-owned UnitOfWork operations for the bounded extraction continuation. */
 /**
   * @since   Nov. 27, 2026
-  * @version Nov. 27, 2026
+  * @version Dec. 29, 2026
   */
 private[enterpriseapplicationintegration] trait ExtractionProgressActions extends FunctionalActionCall {
   import ExtractionProgressEntity.{Draft, Row, Saved}
@@ -120,7 +120,7 @@ private[enterpriseapplicationintegration] trait ExtractionProgressActions extend
   private def _save(before: Saved, after: ExtractionProgress): ExecUowM[Saved] =
     if (before.progress == after) exec_pure(before)
     else use_component_application_datastore().flatMap(_ =>
-      entity_update(before.snapshot.entity.withProgress(ExtractionProgress._encode(after)), before.revision))
+      entity_update(before.snapshot.entity.withProgress(ExtractionProgress._encode_json(after)), before.revision))
       .flatMap(snapshot => exec_from(ExtractionProgressEntity.decode(snapshot)))
 
   private def _revision(before: Saved, expected: Long): Consequence[Unit] =

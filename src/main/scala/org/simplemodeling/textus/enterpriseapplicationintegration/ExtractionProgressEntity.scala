@@ -11,7 +11,7 @@ import org.goldenport.record.Record
 
 /**
   * @since   Nov. 27, 2026
-  * @version Nov. 27, 2026
+  * @version Dec. 29, 2026
   */
 private[enterpriseapplicationintegration] object ExtractionProgressEntity {
   type Draft = entity.create.EaiMailExtractionProgress
@@ -34,11 +34,11 @@ private[enterpriseapplicationintegration] object ExtractionProgressEntity {
 
   def draft(progress: ExtractionProgress): Consequence[Draft] = for {
     id <- identity(progress.owner, progress.selectionId)
-    draft <- entity.create.EaiMailExtractionProgress.createC(Record.data("progress" -> ExtractionProgress._encode(progress)))
+    draft <- entity.create.EaiMailExtractionProgress.createC(Record.data("progress" -> ExtractionProgress._encode_json(progress)))
   } yield draft.withId(Some(id))
 
   def decode(snapshot: EntitySnapshot[Row]): Consequence[Saved] = for {
-    progress <- ExtractionProgress._decode(snapshot.entity.progress)
+    progress <- ExtractionProgress._decode(snapshot.entity.progress.noSpaces)
     id <- identity(progress.owner, progress.selectionId)
     _ <- if (id == snapshot.entity.id) Consequence.unit
       else Consequence.stateConflict("Stored extraction identity does not match its progress")

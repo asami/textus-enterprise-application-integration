@@ -35,9 +35,9 @@ lazy val root = project.in(file("."))
     resolvers ++= Seq(Resolver.defaultLocal, Resolver.mavenLocal,
       "SimpleModeling.org" at "https://www.simplemodeling.org/repository/maven"),
     libraryDependencies ++= Seq(
-      "org.goldenport" %% "goldenport-cncf" % cncfVersion,
-      "org.goldenport" %% "goldenport-core" % coreVersion,
-      "org.simplemodeling" %% "simplemodeling-model" % modelVersion,
+      "org.goldenport" % "goldenport-cncf_3" % cncfVersion,
+      "org.goldenport" % "goldenport-core_3" % coreVersion,
+      "org.simplemodeling" % "simplemodeling-model_3" % modelVersion,
       "org.goldenport" % "cncf-collaborator-api" % collaboratorApiVersion,
       "org.typelevel" %% "cats-core" % "2.10.0",
       "org.typelevel" %% "cats-effect" % "3.5.4" % Test,
@@ -169,6 +169,7 @@ lazy val root = project.in(file("."))
       Seq(out)
     }.taskValue,
     Compile / resourceGenerators += Def.task {
+      // cncf-car-lint: allow-service-loader - Strict explicit factory binding selects the production bundle with operator admission and optimistic persistence.
       val out = (Compile / resourceManaged).value / "META-INF" / "services" / "org.goldenport.cncf.component.Component$BundleFactory"
       IO.createDirectory(out.getParentFile)
       IO.write(out, "org.simplemodeling.textus.enterpriseapplicationintegration.impl.ComponentFactory\n")

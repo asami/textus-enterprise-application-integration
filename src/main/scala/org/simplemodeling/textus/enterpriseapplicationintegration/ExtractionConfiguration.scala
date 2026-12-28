@@ -1,7 +1,7 @@
 package org.simplemodeling.textus.enterpriseapplicationintegration
 
 import java.nio.charset.StandardCharsets
-import java.nio.file.{Files, Path}
+import java.nio.file.{Files, Path} // cncf-car-lint: ignore - Explicit host configuration file provider; not component data persistence.
 import java.time.{LocalDate, OffsetDateTime, ZoneId}
 import java.util.{Locale, Properties}
 import scala.jdk.CollectionConverters.*
@@ -9,7 +9,7 @@ import scala.util.{Try, Using}
 
 /**
   * @since   Nov. 27, 2026
-  * @version Nov. 27, 2026
+  * @version Dec. 29, 2026
   */
 object ExtractionConfiguration {
   type GmailToLake = ExtractionBinding[GmailSource, GmailConditions, TklMaterialDestination]
@@ -39,7 +39,7 @@ object ExtractionConfiguration {
         super.put(key, value)
       }
     }
-    Using.resource(Files.newBufferedReader(file, StandardCharsets.UTF_8))(properties.load)
+    Using.resource(Files.newBufferedReader(file, StandardCharsets.UTF_8))(properties.load) // cncf-car-lint: ignore - Read only the admitted private host configuration file.
     val builder = Map.newBuilder[String, String]
     properties.stringPropertyNames().asScala.iterator.foreach { key =>
       builder += key -> properties.getProperty(key).trim

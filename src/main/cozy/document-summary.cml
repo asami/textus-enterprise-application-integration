@@ -269,8 +269,8 @@ ExtractionStatus
 
 | name             | type   | multiplicity |
 |------------------|--------|--------------|
-| documentId       | string | 1            |
-| documentRevision | string | 1            |
+| documentId       | WorkflowDocumentKey | 1            |
+| documentRevision | WorkflowDocumentRevision | 1            |
 
 ## GoalOutcomeResult
 
@@ -282,7 +282,7 @@ OperationResult
 
 | name        | type   | multiplicity |
 |-------------|--------|--------------|
-| outcomeJson | string | 1            |
+| outcomeJson | WorkflowOutcomePayload | 1            |
 
 ## EligibleThreadPage
 
@@ -290,8 +290,8 @@ OperationResult
 
 | name | type | multiplicity |
 |---|---|---|
-| threadIds | string | * |
-| nextPageToken | string | ? |
+| threadIds | GmailThreadKey | * |
+| nextPageToken | GmailPageCursor | ? |
 
 ## ExtractionStatus
 
@@ -305,7 +305,62 @@ OperationResult
 | completed | int | 1 |
 | remainingBytes | long | 1 |
 | pendingLake | boolean | 1 |
-| materialRefs | string | * |
+| materialRefs | LakeMaterialReference | * |
+
+# DATATYPE
+
+## WorkflowDocumentKey
+
+### ATTRIBUTE
+
+| name | type | multiplicity | min-length |
+|---|---|---|---|
+| value | string | 1 | 1 |
+
+## WorkflowDocumentRevision
+
+### ATTRIBUTE
+
+| name | type | multiplicity | min-length |
+|---|---|---|---|
+| value | string | 1 | 1 |
+
+## WorkflowOutcomePayload
+
+### ATTRIBUTE
+
+| name | type | multiplicity | min-length |
+|---|---|---|---|
+| value | string | 1 | 1 |
+
+## GmailThreadKey
+
+### ATTRIBUTE
+
+| name | type | multiplicity | min-length |
+|---|---|---|---|
+| value | string | 1 | 1 |
+
+## GmailPageCursor
+
+### ATTRIBUTE
+
+| name | type | multiplicity | min-length |
+|---|---|---|---|
+| value | string | 1 | 1 |
+
+## LakeMaterialReference
+
+### DESCRIPTION
+
+An opaque nonempty reference returned by authoritative Knowledge Lake admission.
+Its string value is not evidence of admission or permission to read a Material.
+
+### ATTRIBUTE
+
+| name | type | multiplicity | min-length |
+|---|---|---|---|
+| value | string | 1 | 1 |
 
 # ENTITY
 
@@ -327,4 +382,4 @@ extends = ["SimpleEntity"]
 
 | name | type | multiplicity |
 |---|---|---|
-| progress | string | 1 |
+| progress | json | 1 |
