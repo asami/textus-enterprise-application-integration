@@ -4,7 +4,7 @@ status=in-progress
 updated_at=2026-12-28
 owner=textus-enterprise-application-integration
 
-EAI is qualifying a new Scala 3.3.8 foundation before the Scala 3.9 migration. The development build selects the CNCF candidate that includes managed Gmail and uses the published Model and Core releases. The prior development qualification is retained below. Formal release requires a compatible immutable CNCF artifact and fresh consumer qualification.
+EAI has completed consumer qualification of the CNCF 0.5.11-SNAPSHOT candidate on Scala 3.3.8 before the Scala 3.9 migration. The development build uses the published Model and Core releases. The prior development qualification is retained below. Formal release requires a compatible immutable CNCF artifact and fresh consumer qualification.
 
 ## Development build inputs
 
@@ -42,7 +42,7 @@ The full test proves packaging and loading by the project-declared path, but the
 ## Stage 2 — CNCF 0.5.11-SNAPSHOT consumer qualification
 
 Stage Status:
-- Current status: `IN_PROGRESS`
+- Current status: `DONE`
 - Owner: `textus-enterprise-application-integration`
 - Update rule: Close the stage after the candidate evidence, independent review and local integration commit cover the checklist.
 
@@ -50,10 +50,14 @@ The native Gmail specification composes the EAI acquisition pipeline with `Googl
 
 Cozy 0.3.8 generation internally uses Model 0.2.2; EAI compile, test and runtime resolve the published Model 0.2.3.
 
-- [ ] Match the CNCF, Model and Core artifacts on the compile, test and runtime classpaths to the producer and release evidence.
-- [ ] Retain clean Cozy generation, compile, full and focused regression results, and Scala lint FixCheck results.
-- [ ] Identify the exact CAR at ordinary load and retain synthetic managed Gmail success and denial results.
-- [ ] Obtain independent review of the validated source and record the local commit.
+Native receipt 56 records successful compile, full test, Scala lint FixCheck and focused test on tree `bbc4d598d5a7e4d115cd3b51f68c91a138046979`. The focused check ran 76 tests in six suites. The retained XML contains 341 tests in 16 suites with no failures or errors; six reports were refreshed by focused testing, so this is a cumulative tally. Independent re-review accepted the fixture-isolation repair with no remaining findings. Native local commit `084ab43c46a66bdeabfb58b6bea3f555816dbff0` contains that tree. DeliveryAcceptance accepted all four adopted conditions, and the destination reached `ReturnReady`; requester adoption remains separate. Evidence is retained under `eai-cncf0511-model023-connection/qualification-evidence-02.json`, `review-02-result.json`, `delivery-01-result.json` and `advance-return-01/response.json` in the task record.
+
+The exact loaded CAR is identified in `validation-attempt-04-observations/car-observations/car-load-2808965447196438043.txt` under that record. Synthetic Gmail covers eligible-original retrieval, foreign-mailbox rejection before content retrieval and provider 403 rejection. The new cases exercise native Gmail unit-of-work composition separately from CAR discovery; they do not execute the packaged MailExtraction action or its production factory account-admission branch. Real accounts, mail and connected delivery acceptance are outside this qualification.
+
+- [x] Match the CNCF, Model and Core artifacts on the compile, test and runtime classpaths to the producer and release evidence.
+- [x] Retain clean Cozy generation, compile, full and focused regression results, and Scala lint FixCheck results.
+- [x] Identify the exact CAR at ordinary load and retain synthetic managed Gmail success and denial results.
+- [x] Obtain independent review of the validated source and record the local commit.
 
 ## Formal-release prerequisites
 
