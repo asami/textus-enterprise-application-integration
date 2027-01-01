@@ -2,8 +2,8 @@
 
 This CAR provides private operator Gmail acquisition and controlled delivery of
 original resources to Knowledge Lake. It does not approve Information or expose
-credentials to clients. Runtime compatibility is CNCF 0.5.11; build foundation
-is Scala 3.3.8 and Cozy 0.3.9.
+credentials to clients. Runtime compatibility is CNCF 1.0.0 on Java 17 or newer;
+the build uses Scala 3.9.0 and Cozy 1.0.1.
 
 ## Configuration and authority
 

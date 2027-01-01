@@ -1,5 +1,6 @@
 package org.simplemodeling.textus.enterpriseapplicationintegration
 
+import scala.language.strictEquality
 import cats.syntax.functor.*
 import io.circe.Json
 import java.net.URI
@@ -15,6 +16,7 @@ import org.goldenport.bag.Bag
 import org.goldenport.cncf.bootstrap.BootstrapConfig
 import org.goldenport.cncf.cli.CncfRuntime
 import org.goldenport.cncf.component.{Component, ComponentCreate, ComponentId, ComponentInstanceId, ComponentInstanceMetadata, ComponentOrigin}
+import org.goldenport.cncf.component.repository.ComponentRepository
 import org.goldenport.cncf.config.CncfConfigurationParameterCatalog
 import org.goldenport.cncf.context.{ExecutionContext, GlobalContext, GlobalRuntimeContext, PrincipalId}
 import org.goldenport.cncf.http.HttpDriver
@@ -25,10 +27,14 @@ import org.goldenport.cncf.security.{AuthenticationProvider, AuthenticationReque
 import org.goldenport.cncf.subsystem.{GenericSubsystemAuthenticationBinding,
   GenericSubsystemAuthenticationProviderBinding, GenericSubsystemComponentBinding, GenericSubsystemDescriptor,
   GenericSubsystemSecurityBinding, Subsystem}
-import org.goldenport.cncf.unitofwork.{ExecUowM, UnitOfWork, UnitOfWorkInterpreter}
+import org.goldenport.cncf.unitofwork.{ExecUowM, UnitOfWork, UnitOfWorkInterpreter, UnitOfWorkOp}
+import org.goldenport.cncf.context.RuntimeContext
+import org.goldenport.cncf.action.{Action, ActionEngine}
+import cats.~>
 import org.goldenport.datatype.{ContentType, MimeType}
 import org.goldenport.http.{HttpResponse, HttpStatus}
-import org.goldenport.protocol.{Property, Protocol}
+import org.goldenport.protocol.{Property, Protocol, Request}
+import org.goldenport.protocol.operation.OperationResponse
 import org.goldenport.record.Record
 import org.scalacheck.{Gen, Prop, Test}
 import org.scalatest.{GivenWhenThen, OptionValues}
@@ -37,9 +43,15 @@ import org.scalatest.wordspec.AnyWordSpec
 
 /**
   * @since   Nov. 27, 2026
-  * @version Nov. 27, 2026
+  * @version Jan.  1, 2027
   */
 final class GmailMaterialAcquisitionSpec extends AnyWordSpec with Matchers with GivenWhenThen with OptionValues {
+  private given _component_id_equality: CanEqual[ComponentId, ComponentId] = CanEqual.derived
+  private given _gmail_error_equality: CanEqual[GmailReadClient.Error, GmailReadClient.Error] = CanEqual.derived
+  private given _lake_error_equality: CanEqual[TklMaterialDeliveryClient.Error, TklMaterialDeliveryClient.Error] = CanEqual.derived
+  private given _delivery_equality: CanEqual[TklMaterialDestinationAdapter.Delivery, TklMaterialDestinationAdapter.Delivery] = CanEqual.derived
+  private given _destination_equality: CanEqual[TklMaterialDestination, TklMaterialDestination] = CanEqual.derived
+
   private val _conditions = GmailConditions(Set("team.example"), Set.empty, ZoneId.of("UTC"),
     Instant.parse("2026-01-01T00:00:00Z"), Instant.parse("2027-01-01T00:00:00Z"), Instant.parse("2026-12-04T00:00:00Z"))
   private val _binding = ExtractionBinding("test-binding", 1L, GmailSource("test-account", "credential-ref"),
@@ -104,8 +116,8 @@ final class GmailMaterialAcquisitionSpec extends AnyWordSpec with Matchers with 
       provider.calls.lastOption.value.getQuery should include ("format=metadata")
 
       When("the caller requests an excluded body and then the eligible body")
-      client.readOriginal(_binding.source, selected, "excluded", _conditions, 1024) shouldBe
-        Left(GmailReadClient.Error.InvalidRequest)
+      client.readOriginal(_binding.source, selected, "excluded", _conditions, 1024).left.toOption.value shouldBe
+        GmailReadClient.Error.InvalidRequest
       val original = client.readOriginal(_binding.source, selected, "eligible", _conditions, 1024).toOption.value
       Then("the excluded sibling is never fetched and the exact plain and HTML bytes survive")
       provider.calls.map(_.getPath) shouldBe Vector(
@@ -156,8 +168,8 @@ final class GmailMaterialAcquisitionSpec extends AnyWordSpec with Matchers with 
       val result = changed.readOriginal(_binding.source, selected, "eligible", _conditions, 1024)
       val limited = client.readOriginal(_binding.source, selected, "eligible", _conditions, 1)
       Then("no original is returned")
-      result shouldBe Left(GmailReadClient.Error.SourceChanged)
-      limited shouldBe Left(GmailReadClient.Error.BudgetExceeded)
+      result.left.toOption.value shouldBe GmailReadClient.Error.SourceChanged
+      limited.left.toOption.value shouldBe GmailReadClient.Error.BudgetExceeded
     }
   }
 
@@ -195,7 +207,9 @@ final class GmailMaterialAcquisitionSpec extends AnyWordSpec with Matchers with 
           driver.setMailbox(mailbox)
           val program = client.list(_binding.source, _conditions, 1, None)
           val outcome = _run_native(context, driver, program.value)
-          _web_status(outcome) == 403 && driver.paths.map(new URI(_).getPath) == Vector(_profile_path)
+          val actualpaths: Vector[String] = driver.paths.map(path => new URI(path).getPath)
+          val expectedpaths: Vector[String] = Vector(_profile_path)
+          _web_status(outcome) == 403 && actualpaths == expectedpaths
         })
         Then("every attempt receives a denial and stops at the profile check")
         result.passed shouldBe true
@@ -218,6 +232,102 @@ final class GmailMaterialAcquisitionSpec extends AnyWordSpec with Matchers with 
   }
 
   "Lake contribution preparation" should {
+    "deliver a controlled Gmail original to the public Lake 1.0.0 CAR and read its Material reference" in {
+      Given("the published Lake CAR, an authenticated synthetic operator and a controlled Google provider")
+      _with_native_host { (context, gmail, subsystem, root) =>
+        val archive = Using.resource(Option(getClass.getResourceAsStream("/public-lake-car-path.txt")).value) { input =>
+          Path.of(new String(input.readAllBytes(), UTF_8))
+        }
+        val id = ComponentId("org.simplemodeling.textus.KnowledgeLake")
+        val connection = _write_drive_grant(root)
+        val configuration = Json.obj("schema" -> Json.fromString("textus.material-delivery-configuration/1"),
+          "id" -> Json.fromString("test-lake"), "label" -> Json.fromString("Controlled EAI destination"),
+          "allowedSubjects" -> Json.arr(Json.fromString(_operator)), "connectionId" -> Json.fromString("fixture-drive"),
+          "storeName" -> Json.fromString("fixture-drive"), "parentKey" -> Json.fromString("SelectedParent"),
+          "lake" -> Json.fromString("eai-release"), "logicalParent" -> Json.fromString("gmail"),
+          "maxResourceBytes" -> Json.fromLong(1048576), "preferDirect" -> Json.False)
+        val readbindings = Json.obj("schema" -> Json.fromString("textus.knowledge-lake.material-read-bindings/1"),
+          "bindings" -> Json.arr(Json.obj("id" -> Json.fromString("test-lake"), "provider" -> Json.fromString("google-drive"),
+            "connectionId" -> Json.fromString("fixture-drive"), "storeName" -> Json.fromString("fixture-drive"))))
+        val settings = Map("material.reference.mode" -> "registered", "material.delivery.configuration" -> configuration.noSpaces,
+          "material.reference.registered.bindings" -> readbindings.noSpaces,
+          OAuthConnectionRuntime.configurationKey.name -> connection.toUri.toString)
+        val params = ComponentCreate(subsystem, ComponentOrigin.Repository("public-lake-release-fixture"))
+          .withInstanceMetadata(ComponentInstanceMetadata(id.name, ComponentInstanceId.default(id).instance, settings, componentId = Some(id)))
+        val repository = ComponentRepository.ComponentFileRepository.Specification(archive).build(params)
+        val components = ComponentRepository.discoverAssemblyC(Vector(repository)).TAKE
+        components.map(_.componentId) shouldBe Vector(id)
+        val lake = components.headOption.value
+        lake.artifactMetadata.value.sourceType shouldBe "car"
+        lake.artifactMetadata.value.version shouldBe "1.0.0"
+        new org.goldenport.cncf.component.ComponentFactory().bootstrapC(lake).TAKE
+        subsystem.add(lake)
+        lake.withScopeContext(subsystem.globalRuntimeContext)
+        org.goldenport.cncf.testutil.RuntimeBindingAdmissionFixture.admit(subsystem)
+        val peer = new PublicLakeDrivePeer
+        def _dispatch_(request: Request): Consequence[OperationResponse] = {
+          val base = context.withScope(lake.scopeContext)
+          lazy val uow: UnitOfWork = new PublicLakeUnitOfWork(selected, peer)
+          lazy val interpreter = new UnitOfWorkInterpreter(uow)
+          lazy val transform: UnitOfWorkOp ~> Consequence = new (UnitOfWorkOp ~> Consequence) {
+            def apply[A](operation: UnitOfWorkOp[A]): Consequence[A] = interpreter.interpret(operation)
+          }
+          lazy val runtime = new RuntimeContext(lake.scopeContext.core, () => uow, transform,
+            work => { work.commit(); () }, work => { work.abort(); () }, _ => (), "eai-public-lake")
+          lazy val selected = ExecutionContext.withRuntimeContext(base, runtime)
+          lake.logic.makeOperationRequest(request).flatMap {
+            case action: Action => ActionEngine.create().execute(lake.logic.createActionCall(action, selected))
+            case _ => Consequence.argumentInvalid("Expected a Lake operation")
+          }
+        }
+        val client = new TklMaterialDeliveryClient(_dispatch_)
+        val program = for {
+          page <- _native_program.list(_binding.source, _conditions, 1, None)
+          selection <- _native_program.selectThread(_binding.source, page.messages.headOption.value.threadId, _conditions)
+          original <- _native_program.readOriginal(_binding.source, selection, "eligible", _conditions, 1024)
+        } yield original
+        When("the native Gmail read becomes one neutral contribution and is admitted by the released Lake")
+        val original = _run_native(context, gmail, program.value).TAKE.toOption.value
+        val delivery = TklMaterialDestinationAdapter.prepare(_binding, "public-lake-selection", original).toOption.value
+        client.admitDestination(_binding.destination) shouldBe Right(1048576L)
+        val observations = Vector.fill(8)(()).scanLeft[Either[TklMaterialDeliveryClient.Error, TklMaterialDeliveryClient.Progress]](
+          Right(TklMaterialDeliveryClient.Progress.AwaitingLake)) { (previous, _) =>
+          previous match {
+            case Right(done: TklMaterialDeliveryClient.Progress.Registered) => Right(done)
+            case Left(error) => Left(error)
+            case _ => client.advance(delivery, None, _ => Right(()))
+          }
+        }
+        Then("the real Lake registers a Material reference")
+        val registered = observations.lastOption.value.toOption.value match {
+          case TklMaterialDeliveryClient.Progress.Registered(reference) => reference
+          case other => fail(s"Public Lake did not register: $other; $observations")
+        }
+        registered should startWith ("urn:textus:klake:eai-release:")
+
+        When("the registered Material's originals are read through the released Lake API")
+        val readback = client.verifyOriginals(delivery, registered)
+        Then("the authorized original bytes are unchanged")
+        readback shouldBe Right(())
+
+        When("the client selects a different Material reference or a different destination binding")
+        val wrongreference = client.verifyOriginals(delivery, registered + "-wrong")
+        val wrongdestination = client.admitDestination(TklMaterialDestination("other-lake"))
+        Then("both mismatches are rejected")
+        wrongreference.left.toOption.value shouldBe TklMaterialDeliveryClient.Error.Conflict
+        wrongdestination.left.toOption.value shouldBe TklMaterialDeliveryClient.Error.DestinationUnavailable
+
+        Given("the provider now refuses reads of the same registered original")
+        peer.denyReads = true
+        When("the client requests the original again")
+        val denied = client.verifyOriginals(delivery, registered)
+        Then("the provider refusal prevents readback without substituting content")
+        denied.isLeft shouldBe true
+        peer.deniedReads shouldBe 1
+        info(s"Public Lake 1.0.0 admitted ${delivery.requestId}; Material $registered; original verified; refusal controls passed")
+      }
+    }
+
     "preserve the bytes, partial thread and stable request correlation" in {
       Given("two original text representations of one selected Gmail message")
       val client = new GmailReadClient(new FakeTransport(_list, _thread, _body))
@@ -317,7 +427,10 @@ final class GmailMaterialAcquisitionSpec extends AnyWordSpec with Matchers with 
       HttpResponse.Text(status, ContentType(MimeType("application/json"), Some(UTF_8)), Bag.text(body.noSpaces, UTF_8), Record.empty)
   }
 
-  private def _with_native_gmail[A](body: (ExecutionContext, NativeDriver) => A): A = {
+  private def _with_native_gmail[A](body: (ExecutionContext, NativeDriver) => A): A =
+    _with_native_host((context, driver, _, _) => body(context, driver))
+
+  private def _with_native_host[A](body: (ExecutionContext, NativeDriver, Subsystem, Path) => A): A = {
     val mode = PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------"))
     val root = Files.createTempDirectory("eai-native-gmail-", mode).toRealPath()
     val previousruntime = GlobalRuntimeContext.current
@@ -343,7 +456,7 @@ final class GmailMaterialAcquisitionSpec extends AnyWordSpec with Matchers with 
         component.withScopeContext(subsystem.globalRuntimeContext)
         val context = IngressSecurityResolver.resolve(base.withScope(component.scopeContext),
           Map("access_token" -> "synthetic-operator-token")).TAKE.executionContext.withScope(component.scopeContext)
-        body(context, new NativeDriver)
+        body(context, new NativeDriver, subsystem, root)
       } finally handle.close()
     } finally {
       try runtime.closeEmbedding()
@@ -364,7 +477,10 @@ final class GmailMaterialAcquisitionSpec extends AnyWordSpec with Matchers with 
       "limits" -> Json.obj("connectTimeoutMillis" -> Json.fromInt(1000), "readTimeoutMillis" -> Json.fromInt(1000),
         "responseBytes" -> Json.fromInt(1048576)),
       "grants" -> Json.arr(Json.obj("componentId" -> Json.fromString(id.name),
-        "origins" -> Json.arr(Json.fromString(_gmail_origin)), "methods" -> Json.arr(Json.fromString("GET")))))
+        "origins" -> Json.arr(Json.fromString(_gmail_origin)), "methods" -> Json.arr(Json.fromString("GET"))),
+        Json.obj("componentId" -> Json.fromString("org.simplemodeling.textus.KnowledgeLake"),
+          "origins" -> Json.arr(Json.fromString("https://www.googleapis.com")),
+          "methods" -> Json.arr(Json.fromString("GET"), Json.fromString("POST"), Json.fromString("PUT")))))
     val config = Json.obj(CncfConfigurationParameterCatalog.SUBSYSTEM_HTTP_EXECUTION_PLAN_KEY -> Json.fromString(plan.noSpaces),
       "textus.component.datastores.application.policy" -> Json.fromString("local-only"))
     Files.writeString(Files.createDirectories(root.resolve(".textus")).resolve("config.json"), config.noSpaces, UTF_8)
@@ -436,6 +552,26 @@ final class GmailMaterialAcquisitionSpec extends AnyWordSpec with Matchers with 
       "provider" -> Json.fromString(provider), "gmailMailbox" -> Json.fromString(_mailbox),
       "clientId" -> Json.fromString(client), "redirectUri" -> Json.fromString(redirect), "scopes" -> scopes,
       "credentialFile" -> Json.fromString(grant.toString), "returnPath" -> Json.fromString(s"/web/$segment/home")))*))
+    config
+  }
+
+  private def _write_drive_grant(root: Path): Path = {
+    val scope = Json.arr(Json.fromString("https://www.googleapis.com/auth/drive"))
+    val redirect = "http://127.0.0.1:8123/web/knowledge-lake/connections/fixture-drive/callback"
+    val grant = root.resolve("drive-grant.json")
+    val config = root.resolve("drive-connection.json")
+    val common = Vector("connectionId" -> Json.fromString("fixture-drive"), "ownerId" -> Json.fromString(_operator))
+    val client = Json.obj("providerId" -> Json.fromString("google-drive"),
+      "authorizationEndpoint" -> Json.fromString("https://accounts.google.com/o/oauth2/v2/auth"),
+      "tokenEndpoint" -> Json.fromString("https://oauth2.googleapis.com/token"), "clientId" -> Json.fromString("fixture-client"),
+      "redirectUri" -> Json.fromString(redirect), "requestedScopes" -> scope)
+    _write_private(grant, Json.obj((common ++ Vector("schema" -> Json.fromString("cncf.oauth-credential/1"),
+      "client" -> client, "accessToken" -> Json.fromString("synthetic-drive-access"), "grantedScopes" -> scope,
+      "expiresAt" -> Json.fromString("2099-01-01T00:00:00Z")))*))
+    _write_private(config, Json.obj((common ++ Vector("schema" -> Json.fromString("cncf.oauth-connection/1"),
+      "provider" -> Json.fromString("google-drive"), "clientId" -> Json.fromString("fixture-client"),
+      "redirectUri" -> Json.fromString(redirect), "scopes" -> scope, "credentialFile" -> Json.fromString(grant.toString),
+      "returnPath" -> Json.fromString("/web/knowledge-lake/home")))*))
     config
   }
 

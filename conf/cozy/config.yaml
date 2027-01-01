@@ -1,5 +1,5 @@
 warehouse:
-  repository: ../../maven-repository
+  repository: target/release-1.0.0-20270101/distribution
   repository_artifacts:
     include:
       - car

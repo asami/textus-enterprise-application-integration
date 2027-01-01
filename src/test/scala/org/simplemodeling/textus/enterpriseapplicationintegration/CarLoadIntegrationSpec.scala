@@ -1,10 +1,13 @@
 package org.simplemodeling.textus.enterpriseapplicationintegration
 
+import scala.language.strictEquality
 import java.io.OutputStream
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.{Files, Path}
 import java.security.{DigestInputStream, MessageDigest}
 import java.util.{Comparator, HexFormat}
+import java.util.jar.JarInputStream
+import java.util.zip.ZipFile
 import scala.jdk.CollectionConverters.*
 import scala.util.Using
 import org.goldenport.Consequence
@@ -20,15 +23,24 @@ import org.scalatest.wordspec.AnyWordSpec
 
 /**
   * @since   Dec. 28, 2026
-  * @version Dec. 28, 2026
+  * @version Jan.  1, 2027
   */
 final class CarLoadIntegrationSpec extends AnyWordSpec with Matchers with GivenWhenThen with OptionValues {
+  private given _component_id_equality: CanEqual[ComponentId, ComponentId] = CanEqual.derived
+  private given _path_equality: CanEqual[Path, Path] = CanEqual.derived
+
   "The EAI CAR" should {
     "load its MailExtraction operations from the packaged component through CNCF discovery" in {
       Given("the locally generated and packaged CAR and an isolated, local subsystem")
       val archive = Using.resource(Option(getClass.getResourceAsStream("/eai-car-path.txt")).value) { input =>
         Path.of(new String(input.readAllBytes(), UTF_8))
       }
+      val resources = Using.resource(new ZipFile(archive.toFile)) { car =>
+        Using.resource(new JarInputStream(car.getInputStream(Option(car.getEntry("component/main.jar")).value))) { jar =>
+          Iterator.continually(Option(jar.getNextJarEntry)).takeWhile(_.isDefined).flatten.map(_.getName).toVector
+        }
+      }
+      resources should not contain ("META-INF/services/org.goldenport.cncf.component.Component$BundleFactory")
       val root = Files.createTempDirectory("eai-car-load-")
       try {
         val cache = Files.createDirectory(root.resolve("cache"))
@@ -53,6 +65,7 @@ final class CarLoadIntegrationSpec extends AnyWordSpec with Matchers with GivenW
           val componentid = ComponentId("org.simplemodeling.textus.EnterpriseApplicationIntegration")
           components.map(_.componentId) shouldBe Vector(componentid)
           val component = components.headOption.value
+          component.getClass.getName shouldBe "org.simplemodeling.textus.enterpriseapplicationintegration.impl.ExtractionPrimaryComponent"
           val artifact = component.artifactMetadata.value
           artifact.sourceType shouldBe "car"
           artifact.archivePath shouldBe Some(archive.toString)
@@ -74,7 +87,7 @@ final class CarLoadIntegrationSpec extends AnyWordSpec with Matchers with GivenW
             "Core" -> classOf[Consequence[?]]
           )
           val observations = foundations.map { case (name, cls) =>
-            loader.loadClass(cls.getName) shouldBe cls
+            loader.loadClass(cls.getName) should be theSameInstanceAs cls
             val resource = cls.getName.replace('.', '/') + ".class"
             loader.getResources(resource).asScala.toVector.distinct should have size 1
             val jar = _origin(cls)
